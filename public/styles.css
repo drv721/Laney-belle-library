@@ -233,13 +233,18 @@ body.selecting .toast { bottom: calc(env(safe-area-inset-bottom) + 230px); z-ind
 
 /* Settings */
 #settings-dialog { width: min(440px, calc(100vw - 32px)); }
-.settings-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+/* Grouped rows, like the iPhone's own Settings: a small heading over each group. */
+.settings-head { margin: 18px 0 6px 16px; font-size: 0.8rem; font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+#settings-form h2 + .settings-head { margin-top: 4px; }
+.settings-list { list-style: none; margin: 0; padding: 0; background: var(--fill); border-radius: var(--radius); overflow: hidden; }
+.settings-list li + li .settings-item { box-shadow: inset 0 0.5px 0 var(--line); }
 .settings-item {
-  width: 100%; display: grid; gap: 2px; justify-items: start; text-align: left; min-height: 44px;
-  border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px;
-  background: var(--bg); color: var(--text); text-decoration: none; font: inherit; cursor: pointer;
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; min-height: 44px;
+  border: 0; border-radius: 0; padding: 11px 16px; background: transparent;
+  color: var(--text); text-decoration: none; font: inherit; cursor: pointer;
 }
-.settings-item .muted { font-size: 0.85rem; }
+.settings-item::after { content: ""; width: 7px; height: 7px; flex: none; border: solid var(--muted); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); opacity: 0.7; }
+.settings-item:active { background: var(--line); }
 #who { margin: 4px 0 0; word-break: break-word; }
 
 /* Tags */
@@ -422,7 +427,6 @@ body.selecting .toast { bottom: calc(env(safe-area-inset-bottom) + 230px); z-ind
 .tbr-stores a.own { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .stats-tile { border: 0; background: var(--card); }
 .stats-row { background: var(--card); }
-.settings-item { border: 0; background: var(--fill); }
 .tag-chip { background: var(--fill); }
 .title-results li { border: 0; background: var(--fill); }
 
@@ -490,14 +494,7 @@ body.tabs-on #tbr-close, body.tabs-on #cases-close { display: none; }
 @media (min-width: 900px) and (prefers-color-scheme: dark) { :root { --bg: #000000; --card: #1C1C1E; } }
 .icon-btn .icon { width: 24px; height: 24px; }
 
-/* Find missing covers */
-#covers-progress { width: 100%; height: 10px; accent-color: var(--accent); }
-#covers-msg:empty { display: none; }
-.covers-missing { list-style: none; margin: 0; padding: 0 12px; max-height: 40vh; overflow-y: auto; background: var(--fill); border-radius: var(--radius); }
-.covers-missing li { padding: 8px 0; border-bottom: 0.5px solid var(--line); font-family: var(--serif); }
-.covers-missing li:last-child { border-bottom: 0; }
-
-/* Choose covers */
+/* Covers (choose a cover) */
 #choose-msg:empty, #choose-count:empty, #choose-book:empty { display: none; }
 .choose-book { margin: 0; display: flex; flex-direction: column; gap: 2px; font-family: var(--serif); }
 .choose-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; max-height: 55vh; overflow-y: auto; }

@@ -135,8 +135,6 @@ function render() {
       </div>
       ${glass ? `<button type="button" class="door left" data-doors aria-label="Open the doors"></button><button type="button" class="door right" data-doors aria-label="Open the doors" tabindex="-1"></button>` : ""}
     </div>`;
-  $("#cases-doors").hidden = !glass;
-  $("#cases-doors").textContent = view.doorsOpen ? "Close doors" : "Open doors";
   $("#cases-loose").innerHTML = layout.loose.length
     ? `<h3>Here, with no ${esc(word.toLowerCase())} yet</h3><ul class="books list">${layout.loose.map((b) =>
         `<li><button type="button" class="link-book" data-book="${esc(b.id)}"><span class="title">${esc(b.title)}</span>
@@ -148,7 +146,6 @@ function setDoors(open) {
   view.doorsOpen = open;
   const el = $("#cases-stage .case");
   el?.classList.toggle("open", open);
-  $("#cases-doors").textContent = open ? "Close doors" : "Open doors";
 }
 
 // Shows the place, then swings its doors open so she sees them move.
@@ -203,7 +200,6 @@ export function wireCases(deps) {
   };
   $("#cases-prev").addEventListener("click", () => step(-1));
   $("#cases-next").addEventListener("click", () => step(1));
-  $("#cases-doors").addEventListener("click", () => setDoors(!view.doorsOpen));
 
   const onTap = (e) => {
     if (e.target.closest("[data-doors]")) { setDoors(true); return; }

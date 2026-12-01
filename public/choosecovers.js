@@ -1,6 +1,8 @@
-// Choose covers: one book at a time, a few covers from Open Library and
-// Google Books, and she taps the right one. Nothing is saved until she taps.
+// Covers: one book at a time, a few covers from Open Library and Google
+// Books, and she taps the right one. Nothing is saved until she taps.
 // "None of these" moves on and puts that book at the end next time.
+// From Settings it goes through every book with no cover; from a book's page
+// (openOne) it shows that book alone and closes once she picks.
 // Choices come from GET /api/cover-choices (src/choices.js).
 
 import { needCovers } from "./coverfill.js";
@@ -54,13 +56,15 @@ export function wireChooseCovers({ api, onChange }) {
   let changed = false;
   let ticket = 0;
   let busy = false;
+  let one = null; // from a book's page: called with the saved book after a pick
 
   const book = () => queue[at];
 
   function controls({ loading = false } = {}) {
     const done = at >= queue.length;
-    $("#choose-skip").hidden = done || loading;
-    $("#choose-undo").hidden = !picks.length || loading;
+    // From a book's page, Close is the way out, so there's no None of these.
+    $("#choose-skip").hidden = done || loading || Boolean(one);
+    $("#choose-undo").hidden = !picks.length || loading || Boolean(one);
   }
 
   async function show() {
@@ -77,7 +81,7 @@ export function wireChooseCovers({ api, onChange }) {
       return;
     }
     const b = book();
-    $("#choose-count").textContent = `${at + 1} of ${queue.length}`;
+    $("#choose-count").textContent = one ? "" : `${at + 1} of ${queue.length}`;
     $("#choose-book").innerHTML = `<strong>${esc(b.title)}</strong>${b.authors.length ? `<span class="muted">${esc(b.authors.join(", "))}</span>` : ""}`;
     msg("Looking for covers...");
     controls({ loading: true });
@@ -107,7 +111,7 @@ export function wireChooseCovers({ api, onChange }) {
     controls();
   }
 
-  async function open() {
+  function reset() {
     ticket++;
     queue = [];
     at = 0;
@@ -120,6 +124,11 @@ export function wireChooseCovers({ api, onChange }) {
     $("#choose-google").hidden = true;
     $("#choose-skip").hidden = true;
     $("#choose-undo").hidden = true;
+  }
+
+  async function open() {
+    one = null;
+    reset();
     msg("Finding books with no cover...");
     dlg.showModal();
     try {
@@ -132,6 +141,15 @@ export function wireChooseCovers({ api, onChange }) {
     await show();
   }
 
+  // One book, from its page. item is the book as the page has it.
+  async function openOne(item, onPicked) {
+    reset();
+    one = onPicked;
+    queue = [{ book_id: item.book_id, item_id: item.id, title: item.title || "", authors: item.authors || [], isbn13: item.isbn13 || "" }];
+    dlg.showModal();
+    await show();
+  }
+
   async function pick(i) {
     const c = choices[i];
     const b = book();
@@ -139,8 +157,14 @@ export function wireChooseCovers({ api, onChange }) {
     busy = true;
     msg("Saving...");
     try {
-      await api(`/api/books/${encodeURIComponent(b.item_id)}`, { method: "PATCH", body: { cover_url: c.cover_url } });
+      const saved = await api(`/api/books/${encodeURIComponent(b.item_id)}`, { method: "PATCH", body: { cover_url: c.cover_url } });
       changed = true;
+      if (one) {
+        const done = one;
+        dlg.close();
+        await done(saved);
+        return;
+      }
       picks.push({ book: b, at });
       if (skips.delete(b.book_id)) saveSkips(skips);
       at++;
@@ -159,7 +183,7 @@ export function wireChooseCovers({ api, onChange }) {
 
   $("#choose-skip").addEventListener("click", () => {
     const b = book();
-    if (!b || busy) return;
+    if (!b || busy || one) return;
     skips.add(b.book_id);
     saveSkips(skips);
     at++;
@@ -190,9 +214,11 @@ export function wireChooseCovers({ api, onChange }) {
   $("#choose-close").addEventListener("click", () => dlg.close());
   dlg.addEventListener("close", () => {
     ticket++;
-    if (changed) onChange();
+    // From a book's page, the page refreshes itself after a pick.
+    if (changed && !one) onChange();
     changed = false;
+    one = null;
   });
 
-  return { open };
+  return { open, openOne };
 }
