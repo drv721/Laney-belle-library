@@ -3,7 +3,7 @@
 
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { backupToR2 } from "./backup.js";
-import { lookupCovers, lookupBook, searchBooks, isCoverUrl, MAX_ISBNS_PER_CALL } from "./covers.js";
+import { lookupCovers, lookupBook, searchBooks, isCoverUrl, completeBook, MAX_ISBNS_PER_CALL } from "./covers.js";
 import { readScan } from "../public/isbn.js";
 import { libraryKeys, startImport, importRows, listImports, undoImport } from "./import.js";
 import { sortByAuthor } from "./sort.js";
@@ -205,18 +205,12 @@ async function addBook(env, by, body) {
   if (!book.authors) book.authors = "[]";
   // Only Open Library cover addresses are kept, so the app never loads images from elsewhere.
   if ("cover_url" in book && !isCoverUrl(book.cover_url)) delete book.cover_url;
-  const source = body.source === "openlibrary" ? "openlibrary" : "manual";
+  let source = body.source === "openlibrary" ? "openlibrary" : "manual";
 
-  // A book added with an ISBN gets its cover from Open Library. If that
-  // lookup fails, the book still saves without a cover.
-  if (!book.cover_url && typeof book.isbn13 === "string" && /^\d{13}$/.test(book.isbn13)) {
-    try {
-      const found = await lookupCovers(env, [book.isbn13]);
-      if (found[book.isbn13]) book.cover_url = found[book.isbn13];
-    } catch (err) {
-      console.error("cover lookup", err);
-    }
-  }
+  // Whatever Open Library knows that she didn't type, it fills in (src/covers.js).
+  // A lookup that fails leaves the blank, and the book still saves.
+  const filled = await completeBook(env, book, { work: body.work_key });
+  if (filled.length && source === "manual") source = "openlibrary";
 
   const bookId = newId();
   const itemId = newId();

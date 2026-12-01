@@ -102,6 +102,8 @@ export function wireAdd({ api, toast, fillSelects, onChange }) {
       for (const k of ["subtitle", "cover_url"]) if (picked[k]) body[k] = picked[k];
       body.source = "openlibrary";
     }
+    // The picked work lets the app fetch its description, ISBN or not.
+    if (picked?.work_key && body.title === picked.title) body.work_key = picked.work_key;
     return body;
   }
 
