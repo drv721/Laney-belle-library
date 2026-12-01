@@ -410,7 +410,9 @@ body.selecting .toast { bottom: calc(env(safe-area-inset-bottom) + 230px); z-ind
 .books.grid .cover { border-radius: 4px 8px 8px 4px; font-family: var(--serif); font-size: 14px; padding: 10px 8px; }
 .books.grid .title { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .books.grid .author { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.books.grid .open-book { min-height: 0; min-width: 0; }
+/* A button sizes to its text even as a block, so a long title spilled into
+   the next book. Pin it to the column so the ellipsis can work. */
+.books.grid .open-book { display: block; width: 100%; min-height: 0; min-width: 0; }
 .books.grid li[data-open] .row-actions, .books.grid .meta { display: none; }
 @media (min-width: 600px) { .books.grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 24px 20px; } }
 
