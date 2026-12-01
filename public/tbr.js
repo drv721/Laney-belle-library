@@ -137,6 +137,13 @@ export function wireTbr({ api, toast, openBook, openAdd, getSettings, onChange }
     onChange();
   }
 
+  // Leaving by the tab bar: the next screen is already chosen, so no Back
+  // and no reload here.
+  function leave() {
+    $("#tbr-view").hidden = true;
+    view.on = false;
+  }
+
   const find = (id) => view.books.find((b) => b.id === id);
   const ownedList = () => (getSettings().lists.find((l) => l.is_default && l.code !== TBR) || { code: "owned" }).code;
 
@@ -180,5 +187,5 @@ export function wireTbr({ api, toast, openBook, openAdd, getSettings, onChange }
     }
   });
 
-  return { open, refresh, get on() { return view.on; } };
+  return { open, refresh, leave, get on() { return view.on; } };
 }

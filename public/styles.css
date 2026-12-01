@@ -1,44 +1,81 @@
+/* Light and dark follow the device's own setting, like Apple's apps.
+   Each color was checked for contrast against the background it sits on. */
 :root {
-  --bg: #14161a;
-  --panel: #1d2026;
-  --line: #2c3038;
-  --text: #ecebe6;
-  --muted: #9a9ca3;
-  --accent: #d9a35b;
-  --accent-text: #1a1408;
-  --done: #7fb38a;
-  --radius: 12px;
-  color-scheme: dark;
+  --bg: #F2F2F7;            /* grouped background */
+  --panel: #FFFFFF;         /* sheets and dialogs */
+  --card: #FFFFFF;          /* cards on the page */
+  --side: #F2F2F7;          /* the iPad and Mac sidebar */
+  --line: rgba(60, 60, 67, 0.18);
+  --fill: rgba(118, 118, 128, 0.12);
+  --seg-on: #FFFFFF;        /* the picked part of a segmented control */
+  --bar: rgba(249, 249, 251, 0.82); /* frosted tab bar */
+  --text: #1C1C1E;
+  --muted: #6C6C70;
+  --accent: #A15C0E;
+  --accent-text: #FFFFFF;
+  --accent-soft: rgba(161, 92, 14, 0.12);
+  --done: #276C2B;
+  --scrim: rgba(0, 0, 0, 0.32);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  --radius: 10px;
+  --serif: ui-serif, "New York", Georgia, serif;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --panel: #1C1C1E;
+    --card: #1C1C1E;
+    --side: #1C1C1E;
+    --line: rgba(84, 84, 88, 0.65);
+    --fill: rgba(118, 118, 128, 0.24);
+    --seg-on: #636366;
+    --bar: rgba(22, 22, 24, 0.80);
+    --text: #F5F5F7;
+    --muted: #98989F;
+    --accent: #E0A458;
+    --accent-text: #1A1408;
+    --accent-soft: rgba(224, 164, 88, 0.18);
+    --done: #7FB38A;
+    --scrim: rgba(0, 0, 0, 0.55);
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; } /* so display rules below never show a hidden element */
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 body {
-  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font: 17px/1.35 -apple-system, system-ui, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
   padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 16px);
   max-width: 1100px;
   margin: 0 auto;
 }
-h1 { font-size: 1.6rem; margin: 0; letter-spacing: 0.01em; }
-h2 { margin: 0 0 12px; font-size: 1.2rem; }
-.muted { color: var(--muted); font-size: 0.9rem; }
+/* Apple's text sizes: Large Title 34/41 bold for each screen's name, body 17. */
+h1, .top > h2 { font-size: 34px; line-height: 41px; font-weight: 700; margin: 0; letter-spacing: 0.01em; }
+h2 { margin: 0 0 12px; font-size: 22px; line-height: 28px; font-weight: 700; }
+.muted { color: var(--muted); font-size: 15px; }
 
+/* Quieter buttons: filled gray by default, the accent only on the one main
+   action, and plain tinted text for the rest, as in Apple's own apps. */
 button, .button {
-  font: inherit; border-radius: 999px; padding: 9px 16px; border: 1px solid var(--line);
-  background: var(--panel); color: var(--text); cursor: pointer; text-decoration: none;
-  display: inline-flex; align-items: center; min-height: 44px;
+  font: inherit; border-radius: 999px; padding: 9px 16px; border: 0;
+  background: var(--fill); color: var(--text); cursor: pointer; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
 }
-button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
-button.ghost, .button.ghost { background: transparent; }
+button.primary { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+button.ghost, .button.ghost { background: transparent; color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: default; }
 
 .top { display: flex; justify-content: space-between; align-items: center; padding: 16px 0 8px; gap: 12px; }
 .top-actions { display: flex; gap: 8px; }
 
 .filters { display: grid; gap: 10px; margin-bottom: 8px; }
 input, select {
-  font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+  font: inherit; color: var(--text); background: var(--fill); border: 0;
   border-radius: var(--radius); padding: 10px 12px; width: 100%; min-height: 44px;
 }
+input::placeholder { color: var(--muted); opacity: 1; }
 .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
 .chip { white-space: nowrap; min-height: 36px; padding: 6px 14px; }
 .more-filters summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; min-height: 36px; display: flex; align-items: center; }
@@ -76,7 +113,7 @@ dialog {
   background: var(--panel); color: var(--text); border: 1px solid var(--line);
   border-radius: 16px; width: min(480px, calc(100vw - 32px)); padding: 20px;
 }
-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+dialog::backdrop { background: var(--scrim); }
 dialog form { display: grid; gap: 12px; }
 dialog label { display: grid; gap: 4px; color: var(--muted); font-size: 0.9rem; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
@@ -85,7 +122,7 @@ dialog label { display: grid; gap: 4px; color: var(--muted); font-size: 0.9rem; 
   position: fixed; left: 50%; transform: translateX(-50%);
   bottom: calc(env(safe-area-inset-bottom) + 16px); background: var(--panel);
   border: 1px solid var(--line); border-radius: 999px; padding: 6px 6px 6px 18px;
-  display: flex; gap: 12px; align-items: center; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  display: flex; gap: 12px; align-items: center; box-shadow: var(--shadow);
   max-width: calc(100vw - 32px);
 }
 .toast[hidden] { display: none; }
@@ -179,7 +216,7 @@ dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
 .select-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; gap: 8px;
   padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px); background: var(--panel);
-  border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(0,0,0,0.35);
+  border-top: 1px solid var(--line); box-shadow: var(--shadow);
 }
 .select-row { display: flex; align-items: center; gap: 8px; max-width: 720px; width: 100%; margin: 0 auto; }
 .select-row.pair { display: grid; grid-template-columns: 1fr 1fr; }
@@ -279,7 +316,9 @@ body.selecting .toast { bottom: calc(env(safe-area-inset-bottom) + 230px); z-ind
   padding: 8px 8px 0 26px; border-bottom: 8px solid #3a3029; background: linear-gradient(#1c1712, #2a221b);
 }
 .case-row:last-child { border-bottom: 0; }
-.row-tag { position: absolute; left: 6px; bottom: 6px; font-size: 0.75rem; color: var(--muted); }
+/* The cases are dark wood in light and dark mode, so text on them is fixed light. */
+.row-tag { position: absolute; left: 6px; bottom: 6px; font-size: 0.75rem; color: #B9B2A6; }
+.case .row-empty { color: #B9B2A6; }
 .row-empty { align-self: center; }
 .spine {
   position: relative;
@@ -319,3 +358,132 @@ body.selecting .toast { bottom: calc(env(safe-area-inset-bottom) + 230px); z-ind
 .tbr-stores a.own { border-color: var(--accent); }
 .tbr-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; justify-content: space-between; }
 .tbr-actions label { font-size: 0.85rem; }
+
+/* ---------- The Apple look (December 2026 redesign) ---------- */
+
+/* Search: a filled field with a magnifier, 36 tall like iOS. */
+#search, #tbr-search {
+  min-height: 36px; height: 36px; padding: 0 10px 0 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 9px center; background-size: 18px;
+}
+
+/* Status: a segmented control instead of a row of pills. */
+#status-chips {
+  background: var(--fill); border-radius: 9px; padding: 2px; gap: 2px;
+  overflow-x: auto; scrollbar-width: none;
+}
+#status-chips::-webkit-scrollbar { display: none; }
+#status-chips .chip {
+  flex: 1 0 auto; min-height: 32px; padding: 0 10px; border-radius: 7px;
+  background: transparent; color: var(--text); font-size: 13px;
+}
+#status-chips .chip[aria-pressed="true"] {
+  background: var(--seg-on); color: var(--text); font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.more-filters summary { font-size: 15px; }
+
+/* Titles in New York, Apple's serif, with Georgia where it isn't there. */
+.title, .hub-book .title { font-family: var(--serif); font-weight: 600; }
+
+/* Covers sit like books: square spine edge, soft shadow. */
+.cover {
+  border: 0; border-radius: 3px 6px 6px 3px; background: var(--panel);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 4px 10px rgba(0, 0, 0, 0.10);
+}
+
+/* List: one grouped card, rows split by hairlines. */
+.books.list { background: var(--card); border-radius: var(--radius); padding: 0 12px; }
+.books.list li { border-bottom: 0.5px solid var(--line); }
+.books.list li:last-child { border-bottom: 0; }
+.books.list .title { font-size: 17px; }
+.status-btn { background: var(--fill); }
+.status-btn.completed { color: var(--done); }
+.status-btn.ghost { background: transparent; color: var(--muted); }
+
+/* Covers first: three across on iPhone, more as the screen widens.
+   The status and Remove buttons stay in List and on the book page. */
+.books.grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 22px 14px; }
+.books.grid li { gap: 6px; min-width: 0; align-content: start; grid-template-columns: minmax(0, 1fr); }
+.books.grid li > div { min-width: 0; }
+.books.grid .cover { border-radius: 4px 8px 8px 4px; font-family: var(--serif); font-size: 14px; padding: 10px 8px; }
+.books.grid .title { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.books.grid .author { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.books.grid .open-book { min-height: 0; min-width: 0; }
+.books.grid li[data-open] .row-actions, .books.grid .meta { display: none; }
+@media (min-width: 600px) { .books.grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 24px 20px; } }
+
+/* Cards elsewhere drop their borders for the same quiet surfaces. */
+.tbr-item { border: 0; background: var(--card); }
+.tbr-stores a { border: 0; background: var(--fill); }
+.tbr-stores a.own { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.stats-tile { border: 0; background: var(--card); }
+.stats-row { background: var(--card); }
+.settings-item { border: 0; background: var(--fill); }
+.tag-chip { background: var(--fill); }
+.title-results li { border: 0; background: var(--fill); }
+
+.icon-btn { padding: 0; width: 44px; }
+.add-ways { display: flex; flex-wrap: wrap; gap: 8px; }
+.add-ways .cam-open { align-self: auto; }
+
+/* The book page: a sheet from the bottom on iPhone, with the cover big. */
+.book-head { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+#book-cover .cover { width: 160px; border-radius: 4px 8px 8px 4px; }
+.book-cover-actions { justify-items: center; }
+@media (max-width: 599px) {
+  #book-dialog, #add-dialog, #settings-dialog {
+    width: 100%; max-width: 100%; margin: auto 0 0; border: 0;
+    border-radius: 16px 16px 0 0; max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
+  }
+  #book-dialog .book-actions, #add-dialog .dialog-actions { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+}
+dialog { border: 0; }
+
+/* ---------- Tab bar (iPhone) and sidebar (iPad and Mac) ---------- */
+.icon { width: 26px; height: 26px; flex: none; }
+.tabbar {
+  position: fixed; z-index: 4; left: 0; right: 0; bottom: 0;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  padding: 4px 8px calc(env(safe-area-inset-bottom) + 2px);
+  background: var(--bar); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  border-top: 0.5px solid var(--line);
+}
+.tab {
+  flex-direction: column; gap: 2px; min-height: 49px; padding: 2px 0; border-radius: 0;
+  background: transparent; color: var(--muted); font-size: 10px; font-weight: 500; letter-spacing: 0.01em;
+}
+.tab[aria-current="page"] { color: var(--accent); }
+.tabbar hr { border: 0; height: 0.5px; background: var(--line); margin: 12px; }
+.tabbar-title { margin: 0 12px 12px; font-size: 28px; line-height: 34px; font-weight: 700; }
+
+/* Room for the bar, and the toast lifted above it. The TBR and Bookcases
+   Back buttons give way to the tabs; on the hub (no tabs) they still show. */
+body.tabs-on { padding-bottom: calc(env(safe-area-inset-bottom) + 76px); }
+body.tabs-on .toast { bottom: calc(env(safe-area-inset-bottom) + 66px); }
+body.tabs-on #tbr-close, body.tabs-on #cases-close { display: none; }
+
+@media (max-width: 899px) { .wide-only { display: none !important; } }
+@media (min-width: 900px) {
+  .phone-only { display: none !important; }
+  :root { --bg: #FFFFFF; --card: #F2F2F7; } /* iPad and Mac: white page, gray cards, like the mockup */
+  .tabbar {
+    top: 0; right: auto; width: 260px; grid-auto-flow: row; grid-auto-rows: min-content; grid-auto-columns: auto;
+    align-content: start; gap: 2px; padding: calc(env(safe-area-inset-top) + 32px) 12px 24px;
+    background: var(--side); -webkit-backdrop-filter: none; backdrop-filter: none;
+    border-top: 0; border-right: 0.5px solid var(--line);
+  }
+  .tab {
+    flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 44px; padding: 0 12px;
+    border-radius: 10px; color: var(--text); font-size: 17px; font-weight: 400;
+  }
+  .tab .icon { width: 24px; height: 24px; color: var(--accent); }
+  .tab[aria-current="page"] { background: var(--accent-soft); color: var(--text); font-weight: 600; } /* text stays dark for contrast; the icon carries the accent */
+  body.tabs-on { margin: 0; max-width: none; padding: env(safe-area-inset-top) 32px 32px calc(260px + 32px); }
+  body.tabs-on .toast { bottom: calc(env(safe-area-inset-bottom) + 16px); left: calc(50% + 130px); }
+  body.tabs-on .cases-stage { margin: 0; }
+  .top { padding-top: 32px; }
+}
+@media (min-width: 900px) and (prefers-color-scheme: dark) { :root { --bg: #000000; --card: #1C1C1E; } }
+.icon-btn .icon { width: 24px; height: 24px; }
