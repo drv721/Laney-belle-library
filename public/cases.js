@@ -169,8 +169,9 @@ async function loadLibrary() {
 export async function openCases(book) {
   if ($("#cases-view").hidden) {
     // What to show again on Back (the library or the hub).
-    view.back = { top: $("#main-top").hidden, library: $("#library-view").hidden, hub: $("#hub-view").hidden };
+    view.back = { top: $("#main-top").hidden, library: $("#library-view").hidden, hub: $("#hub-view").hidden, tbr: $("#tbr-view")?.hidden ?? true };
   }
+  if ($("#tbr-view")) $("#tbr-view").hidden = true;
   $("#main-top").hidden = true;
   $("#library-view").hidden = true;
   $("#hub-view").hidden = true;
@@ -229,5 +230,6 @@ export function wireCases(deps) {
     $("#main-top").hidden = back.top;
     $("#library-view").hidden = back.library;
     $("#hub-view").hidden = back.hub;
+    if ($("#tbr-view")) $("#tbr-view").hidden = back.tbr ?? true;
   });
 }

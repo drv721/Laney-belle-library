@@ -12,6 +12,7 @@ import { wireTagBox, cleanTag } from "./tags.js";
 import { wireHub, spotLine } from "./hub.js";
 import { openShelf, wireShelf } from "./shelf.js";
 import { openCases, wireCases } from "./cases.js";
+import { wireTbr } from "./tbr.js";
 import { wirePictures } from "./pictures.js";
 import { wireStats } from "./stats.js";
 
@@ -101,7 +102,8 @@ function filterMenus(settings, collection) {
   const collectionName = (id) => settings.collections.find((c) => c.id === id)?.name ?? "";
   const subs = settings.subcategories.filter((s) => !collection || s.collection_id === collection);
   return {
-    list: { all: "All lists", min: 2, items: settings.lists.map((l) => [l.code, l.label]) },
+    // TBR books have their own screen, so the library's list menu leaves TBR out.
+    list: { all: "All lists", min: 2, items: settings.lists.filter((l) => l.code !== "wish").map((l) => [l.code, l.label]) },
     collection: { all: "All collections", min: 2, items: settings.collections.map((c) => [c.id, c.name]) },
     subcategory: {
       all: "All subcategories", min: 1, none: "Not set yet",
@@ -430,6 +432,8 @@ function wire() {
   wireCases({ api, getSettings: () => state.settings, openBook });
   wirePictures({ api, onChange: reloadSettings });
   $("#cases-open").addEventListener("click", fromSettings(() => openCases()));
+  tbr = wireTbr({ api, toast, openBook, openAdd: adder.open, getSettings: () => state.settings, onChange: reloadSettings });
+  $("#tbr-open").addEventListener("click", () => tbr.open());
 
   // The hub replaces the library screen on this device until she taps Full library.
   hub = wireHub({
@@ -445,6 +449,7 @@ function wire() {
   $("#hub-open").addEventListener("click", fromSettings(() => { savePref("hub", "1"); showLibrary(false); hub.enter(); }));
 }
 let hub = { refresh() {}, on: false };
+let tbr = { refresh() {}, on: false };
 
 function showFiltered(key, value) {
   state.status = "";
@@ -476,7 +481,8 @@ async function reloadSettings() {
   if (state.status && !state.settings.statuses.some((s) => s.code === state.status)) state.status = "";
   renderChips();
   renderFilters();
-  if (hub.on) await hub.refresh(); // the hub's covers, after a save from the book page or Add a book
+  if (tbr.on) await tbr.refresh(); // the TBR screen, after a save from the book page or Add to TBR
+  else if (hub.on) await hub.refresh(); // the hub's covers, after a save from the book page or Add a book
   else await loadBooks();
 }
 

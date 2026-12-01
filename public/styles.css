@@ -306,3 +306,16 @@ body.selecting .toast { bottom: calc(env(safe-area-inset-bottom) + 230px); z-ind
 @media (prefers-reduced-motion: reduce) { .door { transition: none; } .spine.found { animation: none; } }
 .spine.pic { background-size: 100% 100%; background-repeat: no-repeat; border-left: 0; padding: 0; }
 .spine.pic span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } /* the picture shows the title; screen readers still get it */
+
+/* TBR: books to buy, each with store links and Bought it. */
+.tbr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tbr-item { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); }
+.tbr-item .cover { width: 64px; font-size: 0.7rem; }
+.tbr-body { display: grid; gap: 6px; min-width: 0; }
+.tbr-open { all: unset; cursor: pointer; }
+.tbr-notes { font-size: 0.9rem; overflow-wrap: anywhere; }
+.tbr-stores { display: flex; flex-wrap: wrap; gap: 6px; }
+.tbr-stores a { padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 0.85rem; text-decoration: none; color: inherit; }
+.tbr-stores a.own { border-color: var(--accent); }
+.tbr-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; justify-content: space-between; }
+.tbr-actions label { font-size: 0.85rem; }
