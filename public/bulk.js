@@ -228,6 +228,9 @@ async function addPile() {
       failed.push(i);
     }
     bar.value++;
+    // Each save may ask Open Library for the rest of the book's details, and it
+    // asks for one call a second (src/covers.js).
+    if (i !== toAdd[toAdd.length - 1]) await new Promise((r) => setTimeout(r, 1000));
   }
   bar.hidden = true;
   pile.lastAdded = added;

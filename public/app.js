@@ -16,6 +16,7 @@ import { wireTbr } from "./tbr.js";
 import { wirePictures } from "./pictures.js";
 import { wireStats } from "./stats.js";
 import { wireTabs } from "./tabs.js";
+import { wireCoverFill } from "./coverfill.js";
 
 const $ = (sel) => document.querySelector(sel);
 const state = {
@@ -437,6 +438,8 @@ function wire() {
   $("#shelf-open").addEventListener("click", fromSettings(openShelf));
   wireCases({ api, getSettings: () => state.settings, openBook });
   wirePictures({ api, onChange: reloadSettings });
+  const coverFill = wireCoverFill({ api, onChange: reloadSettings });
+  $("#covers-open").addEventListener("click", fromSettings(() => coverFill.open()));
   $("#cases-open").addEventListener("click", fromSettings(() => openCases()));
   tbr = wireTbr({ api, toast, openBook, openAdd: adder.open, getSettings: () => state.settings, onChange: reloadSettings });
   // The tab bar. Each tab starts from the library, so a screen's Back (on the

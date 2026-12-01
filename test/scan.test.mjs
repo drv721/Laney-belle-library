@@ -79,8 +79,8 @@ test("searchBooks asks by title and author and keeps only edition-safe fields", 
   assert.equal(asked.searchParams.get("author"), "tolkien");
   assert.equal(asked.searchParams.get("limit"), "8");
   assert.deepEqual(r, [
-    { title: "The Lord of the Rings", subtitle: null, authors: ["J. R. R. Tolkien"], first_year: 1954, editions: 120, cover_url: "https://covers.openlibrary.org/b/id/258027-M.jpg" },
-    { title: "Untitled draft", subtitle: null, authors: [], first_year: null, editions: null, cover_url: null },
+    { title: "The Lord of the Rings", subtitle: null, authors: ["J. R. R. Tolkien"], first_year: 1954, editions: 120, cover_url: "https://covers.openlibrary.org/b/id/258027-M.jpg", work_key: "OL27448W" },
+    { title: "Untitled draft", subtitle: null, authors: [], first_year: null, editions: null, cover_url: null, work_key: "OL2W" },
   ]);
   await searchBooks({}, "dune", "");
   assert.equal(asked.searchParams.has("author"), false);

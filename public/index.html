@@ -340,6 +340,21 @@
     </form>
   </dialog>
 
+  <dialog id="covers-dialog">
+    <form method="dialog" id="covers-form">
+      <h2>Find missing covers</h2>
+      <p id="covers-msg" class="muted" role="status"></p>
+      <progress id="covers-progress" max="1" value="0" hidden></progress>
+      <ul id="covers-missing" class="covers-missing" aria-label="Still without a cover" hidden></ul>
+      <div class="dialog-actions">
+        <button type="button" id="covers-undo" class="ghost" hidden>Undo</button>
+        <button type="button" id="covers-stop" class="ghost" hidden>Stop</button>
+        <button type="button" id="covers-close" class="ghost">Close</button>
+        <button type="button" id="covers-start" class="primary" hidden>Find covers</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="settings-dialog">
     <form method="dialog" id="settings-form">
       <h2>Settings</h2>
@@ -351,6 +366,10 @@
         <li><button type="button" id="cases-open" class="settings-item">
           <span>Bookcases</span>
           <span class="muted">See each case with the books where they sit</span>
+        </button></li>
+        <li><button type="button" id="covers-open" class="settings-item">
+          <span>Find missing covers</span>
+          <span class="muted">Looks up every book with no cover on Open Library</span>
         </button></li>
         <li><button type="button" id="pictures-open" class="settings-item">
           <span>Add pictures</span>

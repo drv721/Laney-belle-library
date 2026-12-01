@@ -487,3 +487,10 @@ body.tabs-on #tbr-close, body.tabs-on #cases-close { display: none; }
 }
 @media (min-width: 900px) and (prefers-color-scheme: dark) { :root { --bg: #000000; --card: #1C1C1E; } }
 .icon-btn .icon { width: 24px; height: 24px; }
+
+/* Find missing covers */
+#covers-progress { width: 100%; height: 10px; accent-color: var(--accent); }
+#covers-msg:empty { display: none; }
+.covers-missing { list-style: none; margin: 0; padding: 0 12px; max-height: 40vh; overflow-y: auto; background: var(--fill); border-radius: var(--radius); }
+.covers-missing li { padding: 8px 0; border-bottom: 0.5px solid var(--line); font-family: var(--serif); }
+.covers-missing li:last-child { border-bottom: 0; }

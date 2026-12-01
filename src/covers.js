@@ -105,7 +105,104 @@ export async function searchBooks(env, title, author) {
       first_year: Number.isInteger(d.first_publish_year) ? d.first_publish_year : null,
       editions: Number.isInteger(d.edition_count) ? d.edition_count : null,
       cover_url: Number.isInteger(d.cover_i) && d.cover_i > 0 ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : null,
+      work_key: workKey(d.key),
     }))
     .filter((b) => b.title)
     .slice(0, limit);
+}
+
+// ---------- filling in a new book ----------
+//
+// Every add goes through completeBook, so a book saves with whatever Open
+// Library knows that she didn't type. It only fills blanks, never changes
+// what she typed, and a lookup that fails just leaves the blank.
+//
+// - Edition details (authors, subtitle, publisher, date, pages, cover) come
+//   from jscmd=data by ISBN, as lookupBook reads them.
+// - A description isn't in jscmd=data. The docs' jscmd=details example has the
+//   edition's "description" and its "works" key, so that's asked next. If the
+//   edition has none, the work's record (/works/OL...W.json, from the Books API
+//   page) is tried, since most descriptions are kept on the work.
+// - The docs give no JSON example of a work's description, so both a plain
+//   string and an object with a "value" string are read, and anything else
+//   counts as none.
+// - A book picked from title search has no ISBN, so only the work's
+//   description can be filled: its publisher and pages depend on the edition.
+//
+// Calls within one add are a second apart (src/covers.js header).
+
+const WORK_KEY = /^(?:\/works\/)?(OL\d{1,12}W)$/;
+// Search answers "OL27448W" in one docs example and "/works/OL166894W" in another.
+export function workKey(v) {
+  const m = typeof v === "string" && v.match(WORK_KEY);
+  return m ? m[1] : null;
+}
+
+export const DESCRIPTION_MAX = 20000;
+function textOf(v) {
+  const t = typeof v === "string" ? v : v && typeof v === "object" && typeof v.value === "string" ? v.value : null;
+  return t && t.trim() ? t.trim().slice(0, DESCRIPTION_MAX) : null;
+}
+
+const blank = (v) => v === undefined || v === null || v === "" || v === "[]";
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+// The fields jscmd=data can fill, as they're stored on a book.
+const EDITION_FIELDS = ["authors", "subtitle", "publisher", "publish_date", "pages", "cover_url"];
+// Only these send it back to Open Library: a subtitle is often just absent.
+const WORTH_A_CALL = ["authors", "publisher", "publish_date", "pages", "cover_url"];
+
+async function getJson(env, url) {
+  const res = await fetch(url, { headers: { "User-Agent": userAgent(env), Accept: "application/json" } });
+  if (!res.ok) throw new Error(`Open Library answered ${res.status}`);
+  return res.json();
+}
+
+// book: the row about to be saved, authors as a JSON string. Fills blanks in
+// place and returns the names of the fields it filled.
+export async function completeBook(env, book, { work = null, sleep = pause, gap = 1000 } = {}) {
+  const filled = [];
+  const isbn = typeof book.isbn13 === "string" && /^\d{13}$/.test(book.isbn13) ? book.isbn13 : null;
+  let calls = 0;
+  const ask = async (url) => {
+    if (calls++) await sleep(gap);
+    return getJson(env, url);
+  };
+  const put = (k, v) => {
+    if (blank(book[k]) && !blank(v)) {
+      book[k] = v;
+      filled.push(k);
+    }
+  };
+
+  if (isbn && WORTH_A_CALL.some((k) => blank(book[k]))) {
+    try {
+      calls++;
+      const d = await lookupBook(env, isbn);
+      if (d) {
+        for (const k of EDITION_FIELDS) {
+          if (k === "authors") put(k, d.authors.length ? JSON.stringify(d.authors) : null);
+          else put(k, d[k]);
+        }
+      }
+    } catch (err) {
+      console.error("details lookup", err);
+    }
+  }
+
+  let workId = workKey(work);
+  if (blank(book.description) && (isbn || workId)) {
+    try {
+      let text = null;
+      if (isbn) {
+        const d = (await ask(`https://openlibrary.org/api/books?format=json&jscmd=details&bibkeys=ISBN:${isbn}`))[`ISBN:${isbn}`]?.details;
+        text = textOf(d?.description);
+        workId ||= workKey(Array.isArray(d?.works) ? d.works[0]?.key : null);
+      }
+      if (!text && workId) text = textOf((await ask(`https://openlibrary.org/works/${workId}.json`))?.description);
+      put("description", text);
+    } catch (err) {
+      console.error("description lookup", err);
+    }
+  }
+  return filled;
 }
