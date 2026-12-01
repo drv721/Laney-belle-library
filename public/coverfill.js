@@ -10,6 +10,25 @@
 export const PAUSE_MS = 1000;
 export const BATCH = 25;
 
+const GOOGLE_COVER = /^https:\/\/books\.google\.com\/books(?:\/content)?\?[A-Za-z0-9_=&.%-]{1,400}$/;
+const GOOGLE_ID = /^[A-Za-z0-9_-]{4,40}$/;
+
+// A Google Books cover address as the API gives it, made https. Anything
+// else from Google is refused. The worker uses this too (src/covers.js).
+export function googleCover(v) {
+  if (typeof v !== "string") return null;
+  const u = v.replace(/^http:\/\//, "https://");
+  if (!GOOGLE_COVER.test(u)) return null;
+  const id = new URL(u).searchParams.get("id");
+  return id && GOOGLE_ID.test(id) ? u : null;
+}
+
+// The book's page on Google Books, for the link the branding rules ask for.
+export function googlePage(coverUrl) {
+  const u = googleCover(coverUrl);
+  return u ? `https://books.google.com/books?id=${new URL(u).searchParams.get("id")}` : null;
+}
+
 // One entry per book (two copies share one cover), for books with no cover.
 export function needCovers(items) {
   const seen = new Set();
@@ -35,7 +54,7 @@ export function normTitle(t) {
 }
 
 // Last word of a name, so "J.R.R. Tolkien" and "Tolkien, J. R. R." both give "tolkien".
-function surname(name) {
+export function surname(name) {
   const n = String(name || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const main = n.includes(",") ? n.split(",")[0] : n;
   const words = main.replace(/[^\p{L}\p{N} ]+/gu, " ").trim().split(/\s+/);
@@ -172,7 +191,7 @@ export function wireCoverFill({ api, onChange }) {
       `Found ${result.found.length} ${result.found.length === 1 ? "cover" : "covers"}` +
         (result.found.length ? ` (${byIsbn} by ISBN, ${byTitle} by title and author).` : "."),
       result.missing.length
-        ? `${result.missing.length} still ${result.missing.length === 1 ? "has" : "have"} none. Open Library doesn't have ${result.missing.length === 1 ? "it" : "them"}, so ${result.missing.length === 1 ? "it needs" : "they need"} a photo.`
+        ? `${result.missing.length} still ${result.missing.length === 1 ? "has" : "have"} none. Choose covers in Settings shows more choices to pick from.`
         : "Every book has a cover now.",
       result.failed ? `Open Library didn't answer for ${result.failed} ${result.failed === 1 ? "book" : "books"}. Run it again later to try ${result.failed === 1 ? "it" : "them"}.` : "",
     ];

@@ -240,7 +240,7 @@
     <div id="cases-loose"></div>
   </section>
 
-  <p class="credit muted">Covers from <a href="https://openlibrary.org">Open Library</a></p>
+  <p class="credit muted">Covers from <a href="https://openlibrary.org">Open Library</a> and <a href="https://books.google.com">Google Books</a></p>
 
   <dialog id="add-dialog">
     <form id="add-form" method="dialog">
@@ -340,6 +340,21 @@
     </form>
   </dialog>
 
+  <dialog id="choose-dialog">
+    <form method="dialog" id="choose-form">
+      <h2>Choose covers</h2>
+      <p id="choose-count" class="muted"></p>
+      <p id="choose-book" class="choose-book"></p>
+      <p id="choose-msg" class="muted" role="status"></p>
+      <ul id="choose-grid" class="choose-grid" aria-label="Cover choices"></ul>
+      <p id="choose-google" class="muted choose-google" hidden>Powered by Google</p>
+      <div class="dialog-actions">
+        <button type="button" id="choose-undo" class="ghost" hidden>Undo</button>
+        <button type="button" id="choose-skip" class="ghost" hidden>None of these</button>
+        <button type="button" id="choose-close" class="ghost">Close</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="covers-dialog">
     <form method="dialog" id="covers-form">
       <h2>Find missing covers</h2>
@@ -370,6 +385,10 @@
         <li><button type="button" id="covers-open" class="settings-item">
           <span>Find missing covers</span>
           <span class="muted">Looks up every book with no cover on Open Library</span>
+        </button></li>
+        <li><button type="button" id="choose-open" class="settings-item">
+          <span>Choose covers</span>
+          <span class="muted">Pick each missing cover from Open Library and Google Books</span>
         </button></li>
         <li><button type="button" id="pictures-open" class="settings-item">
           <span>Add pictures</span>

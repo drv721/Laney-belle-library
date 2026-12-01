@@ -10,12 +10,18 @@
 //
 // The app paces its calls (one batch a second), so this file only does one batch.
 
+import { googleCover } from "../public/coverfill.js";
+
+export { googleCover, googlePage } from "../public/coverfill.js";
+
 export const MAX_ISBNS_PER_CALL = 25;
 const COVER_URL = /^https:\/\/covers\.openlibrary\.org\/b\/id\/(\d+)-[SML]\.jpg$/;
 
 export function isCoverUrl(v) {
   if (typeof v !== "string") return false;
   if (/^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-M\.jpg$/.test(v)) return true;
+  // A Google Books cover she picked in Choose covers (src/choices.js).
+  if (googleCover(v) === v) return true;
   // A cover photo she added, kept by the app (src/pictures.js).
   return /^\/api\/pictures\/cover\/[A-Za-z0-9-]{1,40}\.jpg\?v=\d{1,16}$/.test(v);
 }

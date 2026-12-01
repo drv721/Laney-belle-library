@@ -7,6 +7,7 @@
 
 import { isbn13Valid, isbn10Valid, isbn10To13, isbn13To10 } from "./isbn.js";
 import { parseTags, sameTags, wireTagBox } from "./tags.js";
+import { googlePage } from "./coverfill.js";
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -72,9 +73,11 @@ export function readCustom(form, fields, custom) {
 const subsFor = (s, collectionId) => (s.subcategories || []).filter((x) => x.collection_id === collectionId);
 
 function coverBox(b) {
-  return b.cover_url
-    ? `<img class="cover" src="${esc(b.cover_url)}" alt="">`
-    : `<div class="cover" aria-hidden="true">No cover</div>`;
+  if (!b.cover_url) return `<div class="cover" aria-hidden="true">No cover</div>`;
+  // Google asks for a link to the book's Google Books page beside its cover.
+  const google = googlePage(b.cover_url);
+  return `<img class="cover" src="${esc(b.cover_url)}" alt="">` +
+    (google ? `<a class="cover-link" href="${esc(google)}" target="_blank" rel="noopener noreferrer">Cover from Google Books</a>` : "");
 }
 
 // TBR books (and any copy that still has a store link or priority from TBR):
