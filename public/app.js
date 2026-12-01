@@ -15,6 +15,7 @@ import { openCases, wireCases } from "./cases.js";
 import { wireTbr } from "./tbr.js";
 import { wirePictures } from "./pictures.js";
 import { wireStats } from "./stats.js";
+import { wireTabs } from "./tabs.js";
 
 const $ = (sel) => document.querySelector(sel);
 const state = {
@@ -33,7 +34,7 @@ const state = {
   picked: new Set(),
   bulkSub: "__keep",
   bulkLoc: "__keep",
-  view: readPref("view", "list"),
+  view: readPref("view", "grid"), // covers first; a saved choice of List still stands
 };
 
 function readPref(key, fallback) {
@@ -151,7 +152,7 @@ function render() {
   $("#empty").hidden = n > 0 || state.showDeleted;
   $("#empty").textContent = filtering()
     ? "No books match. Try another search, or set a menu back to All."
-    : "No books yet. Tap Add book to put the first one on the shelf.";
+    : "No books yet. Tap Add to put the first one on the shelf.";
 
   ul.innerHTML = state.books
     .map((b) => {
@@ -340,8 +341,11 @@ function wire() {
   // Settings holds what she sets up once or uses now and then. Each item
   // closes it first, so she lands on the screen she picked.
   const settingsDlg = $("#settings-dialog");
-  const fromSettings = (fn) => () => { settingsDlg.close(); fn(); };
+  // From the sidebar she can open Settings over TBR or Bookcases, so each item
+  // starts from the library, as it did when Settings only lived up there.
+  const fromSettings = (fn) => () => { settingsDlg.close(); goLibrary(); fn(); };
   $("#settings-open").addEventListener("click", () => settingsDlg.showModal());
+  $("#side-settings").addEventListener("click", () => settingsDlg.showModal());
   const showRemoved = (on) => {
     state.showDeleted = on;
     state.selecting = false;
@@ -426,14 +430,25 @@ function wire() {
   wireFields({ api, toast, getSettings: () => state.settings, onChange: reloadSettings });
   $("#fields-open").addEventListener("click", fromSettings(openFields));
   $("#add-collection").addEventListener("change", fillAddSubcategories);
-  $("#bulk-open").addEventListener("click", () => openBulk(state.settings));
+  const toBulk = () => { goLibrary(); openBulk(state.settings); };
+  $("#bulk-open").addEventListener("click", toBulk);
+  $("#add-bulk").addEventListener("click", () => { $("#add-dialog").close(); toBulk(); });
   wireShelf({ api, toast, getSettings: () => state.settings, onChange: reloadSettings });
   $("#shelf-open").addEventListener("click", fromSettings(openShelf));
   wireCases({ api, getSettings: () => state.settings, openBook });
   wirePictures({ api, onChange: reloadSettings });
   $("#cases-open").addEventListener("click", fromSettings(() => openCases()));
   tbr = wireTbr({ api, toast, openBook, openAdd: adder.open, getSettings: () => state.settings, onChange: reloadSettings });
-  $("#tbr-open").addEventListener("click", () => tbr.open());
+  // The tab bar. Each tab starts from the library, so a screen's Back (on the
+  // hub, where the bar is hidden) still leads somewhere sensible.
+  $("#tbr-open").addEventListener("click", () => { goLibrary(); tbr.open(); });
+  $("#tab-cases").addEventListener("click", () => { goLibrary(); openCases(); });
+  $("#tab-add").addEventListener("click", () => adder.open(""));
+  $('#tabbar [data-tab="library"]').addEventListener("click", () => {
+    goLibrary();
+    loadBooks();
+    window.scrollTo?.(0, 0);
+  });
 
   // The hub replaces the library screen on this device until she taps Full library.
   hub = wireHub({
@@ -446,10 +461,12 @@ function wire() {
   // Stats: a tapped row comes back as one menu set, with every other one back to All.
   const stats = wireStats({ api, onFilter: showFiltered });
   $("#stats-open").addEventListener("click", fromSettings(() => stats.open()));
+  $("#tab-stats").addEventListener("click", () => { goLibrary(); stats.open(); });
+  wireTabs({ inHub: () => hub.on });
   $("#hub-open").addEventListener("click", fromSettings(() => { savePref("hub", "1"); showLibrary(false); hub.enter(); }));
 }
 let hub = { refresh() {}, on: false };
-let tbr = { refresh() {}, on: false };
+let tbr = { refresh() {}, leave() {}, on: false };
 
 function showFiltered(key, value) {
   state.status = "";
@@ -465,6 +482,17 @@ function showFiltered(key, value) {
   // Open the menus so she sees which one is set.
   $("#more-filters").open = FILTERS.includes(key);
   loadBooks();
+}
+
+// Back to the library screen from TBR, Bookcases or Stats, without the
+// reload their own Back does. The library tab reloads the list itself.
+function goLibrary() {
+  if (tbr.on) tbr.leave();
+  $("#tbr-view").hidden = true;
+  $("#cases-view").hidden = true;
+  $("#stats-view").hidden = true;
+  $("#main-top").hidden = false;
+  $("#library-view").hidden = false;
 }
 
 function showLibrary(on) {

@@ -247,6 +247,7 @@ export function wireAdd({ api, toast, fillSelects, onChange }) {
     $("#add-heading").textContent = tbr ? "Add to TBR" : "Add a book";
     $("#add-location-wrap").hidden = tbr;
     $("#add-shelf-wrap").hidden = tbr;
+    $("#add-bulk").hidden = tbr; // Bulk scan adds to the library, not the TBR list
     dlg.showModal();
     scan.focus();
     if (isbn) handleScan(readScan(isbn), isbn);

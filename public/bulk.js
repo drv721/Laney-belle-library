@@ -45,7 +45,7 @@ function save() {
 }
 function updateOpenButton() {
   const n = pile.items.length;
-  $("#bulk-open").textContent = n ? `Bulk scan (${n} waiting)` : "Bulk scan";
+  for (const el of document.querySelectorAll("[data-bulk-label]")) el.textContent = n ? `Bulk scan (${n} waiting)` : "Bulk scan";
 }
 
 const msg = (t) => ($("#bulk-msg").textContent = t || "");

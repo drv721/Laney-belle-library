@@ -3,22 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#14161a">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Library">
   <title>Library</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <nav id="tabbar" class="tabbar" aria-label="Sections" hidden>
+    <p class="tabbar-title wide-only">Books</p>
+    <button type="button" class="tab" data-tab="library"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 4h4v16h-4zM9 4h4v16H9zM15 5.4l3.6-1 3.2 15.2-3.6 1z"/></svg><span>Library</span></button>
+    <button type="button" class="tab" id="tbr-open" data-tab="tbr"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/></svg><span>TBR</span></button>
+    <button type="button" class="tab" id="tab-cases" data-tab="cases"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5.5 3h13a1.5 1.5 0 0 1 1.5 1.5v15a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-15A1.5 1.5 0 0 1 5.5 3zM4 9h16M4 15h16"/></svg><span>Bookcases</span></button>
+    <button type="button" class="tab wide-only" id="tab-stats" data-tab="stats"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 20V12M10 20V6M15 20v-9M20 20V4"/></svg><span>Stats</span></button>
+    <button type="button" class="tab phone-only" id="tab-add"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM12 8v8M8 12h8"/></svg><span>Add</span></button>
+    <hr class="wide-only">
+    <button type="button" class="tab wide-only" id="bulk-open"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6"/></svg><span data-bulk-label>Bulk scan</span></button>
+    <button type="button" class="tab wide-only" id="side-settings"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span>Settings</span></button>
+  </nav>
+
   <header class="top" id="main-top">
     <h1>Library</h1>
     <div class="top-actions">
-      <button id="view-toggle" class="ghost" aria-label="Switch between list and covers">Covers</button>
-      <button id="tbr-open" class="ghost">TBR</button>
-      <button id="bulk-open" class="ghost">Bulk scan</button>
-      <button id="settings-open" class="ghost">Settings</button>
-      <button id="add-open" class="primary">Add book</button>
+      <button id="view-toggle" class="ghost" aria-label="Switch between list and covers">List</button>
+      <button id="settings-open" class="ghost icon-btn phone-only" aria-label="Settings"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></button>
+      <button id="add-open" class="primary wide-only">Add book</button>
     </div>
   </header>
 
@@ -53,7 +65,7 @@
       <button id="deleted-back" class="ghost" hidden>Back to library</button>
     </div>
     <ul id="books" class="books list"></ul>
-    <p id="empty" class="empty" hidden>No books yet. Tap Add book to put the first one on the shelf.</p>
+    <p id="empty" class="empty" hidden>No books yet. Tap Add to put the first one on the shelf.</p>
   </main>
 
   </div>
@@ -236,7 +248,10 @@
       <label>Scan or type the ISBN
         <input id="scan" inputmode="numeric" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="978..." autofocus>
       </label>
-      <button type="button" id="scan-cam" class="ghost cam-open">Use camera</button>
+      <div class="add-ways">
+        <button type="button" id="scan-cam" class="ghost cam-open">Use camera</button>
+        <button type="button" id="add-bulk" class="ghost"><span data-bulk-label>Bulk scan</span></button>
+      </div>
       <div id="scan-cam-panel" class="cam" hidden>
         <video data-cam-video playsinline muted></video>
         <p data-cam-msg class="muted" role="status"></p>
