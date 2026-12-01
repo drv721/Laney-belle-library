@@ -15,6 +15,7 @@
     <h1>Library</h1>
     <div class="top-actions">
       <button id="view-toggle" class="ghost" aria-label="Switch between list and covers">Covers</button>
+      <button id="tbr-open" class="ghost">TBR</button>
       <button id="bulk-open" class="ghost">Bulk scan</button>
       <button id="settings-open" class="ghost">Settings</button>
       <button id="add-open" class="primary">Add book</button>
@@ -195,6 +196,20 @@
     <ol id="shelf-items" class="books list shelf-items"></ol>
   </section>
 
+  <section id="tbr-view" hidden>
+    <div class="top">
+      <h2>TBR</h2>
+      <div class="top-actions">
+        <button id="tbr-close" class="ghost">Back</button>
+        <button id="tbr-add" class="primary">Add to TBR</button>
+      </div>
+    </div>
+    <p class="muted">Books to buy and read. They stay out of the library until you tap Bought it.</p>
+    <p id="tbr-count" class="muted" role="status"></p>
+    <ul id="tbr-list" class="tbr-list"></ul>
+    <p id="tbr-empty" class="empty" hidden>Nothing on the TBR list yet. Tap Add to TBR to add a book you want.</p>
+  </section>
+
   <section id="cases-view" hidden>
     <div class="top">
       <h2>Bookcases</h2>
@@ -216,7 +231,7 @@
 
   <dialog id="add-dialog">
     <form id="add-form" method="dialog">
-      <h2>Add a book</h2>
+      <h2 id="add-heading">Add a book</h2>
       <label>Scan or type the ISBN
         <input id="scan" inputmode="numeric" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="978..." autofocus>
       </label>
@@ -238,8 +253,8 @@
       <label>List <select name="list_code" id="add-list"></select></label>
       <label id="add-collection-wrap">Collection <select name="collection_id" id="add-collection"></select></label>
       <label>Subcategory <select name="subcategory_id" id="add-subcategory"></select></label>
-      <label>Location <select name="location_id" id="add-location"></select></label>
-      <label>Shelf <input name="shelf_location" placeholder="Top shelf, left" autocomplete="off"></label>
+      <label id="add-location-wrap">Location <select name="location_id" id="add-location"></select></label>
+      <label id="add-shelf-wrap">Shelf <input name="shelf_location" placeholder="Top shelf, left" autocomplete="off"></label>
       <label>Tags <input name="tags" placeholder="Separate tags with commas" autocomplete="off"></label>
       <div id="add-tag-suggest" class="tag-suggest" aria-label="Tags you already use"></div>
       <div class="dialog-actions">

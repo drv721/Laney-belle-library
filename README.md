@@ -155,6 +155,22 @@ npx wrangler d1 migrations apply melanie-library --remote
 npx wrangler deploy
 ```
 
+## TBR (to be read)
+
+- The TBR button at the top opens the books she wants to buy and read. Add to TBR uses the usual Add a book, with no location or shelf.
+- Each book shows search links at Amazon, Barnes & Noble, Bookshop.org and AbeBooks (by ISBN-13, or title and author when there's none), plus one store link of her own, set on the book page. The store searches are one list at the top of `public/tbr.js`, so a store that changes its search is a one-line fix.
+- Priority (high, medium, low) sorts the list. Notes (who recommended it, say) are the book's usual notes.
+- Bought it moves the book into the library and fills in today as the purchase date if it has none. Undo puts it back. Then Shelf scan gives it a spot.
+- TBR books are on the old wish list, now labeled TBR. They stay out of the library list, the bookcases, the hub, the shelf scan and the stats. Scanning one in Add a book says it's on the TBR list, so it isn't added twice.
+- Files: `public/tbr.js` (the screen), `src/tbr.js`, `migrations/0006_tbr.sql`, the TBR section of the book page in `public/book.js`. Tests: `test/tbr.test.mjs`.
+
+This adds two columns to her copies and renames the wish list's label, so run the migration first, then deploy:
+
+```
+npx wrangler d1 migrations apply melanie-library --remote
+npx wrangler deploy
+```
+
 ## Rules for every change
 
 1. Structure changes only through a new numbered file in `migrations/`. Never edit a migration that has already run.

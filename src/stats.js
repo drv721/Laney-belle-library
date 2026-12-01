@@ -6,7 +6,10 @@
 // Months come back as "YYYY-MM" from the dates saved on each book; the app
 // works out "this month" and "this year" on her own clock.
 
-const LIVE = "s.deleted_at IS NULL";
+import { TBR } from "./tbr.js";
+
+// TBR books aren't hers yet, so no count includes them.
+const LIVE = `s.deleted_at IS NULL AND s.list_code <> '${TBR}'`;
 const SUB = "LEFT JOIN subcategories sc ON sc.id = s.subcategory_id AND sc.deleted_at IS NULL";
 const LOC = "LEFT JOIN locations lo ON lo.id = s.location_id AND lo.deleted_at IS NULL";
 
@@ -25,6 +28,7 @@ export async function libraryStats(env) {
           GROUP BY st.code ORDER BY st.sort_order`),
       q(`SELECT l.code AS id, l.label AS name, COUNT(s.id) AS count
            FROM lists l LEFT JOIN shelf_items s ON s.list_code = l.code AND ${LIVE}
+          WHERE l.code <> '${TBR}'
           GROUP BY l.code ORDER BY l.sort_order`),
       q(`SELECT c.id, c.name, COUNT(s.id) AS count
            FROM collections c LEFT JOIN shelf_items s ON s.collection_id = c.id AND ${LIVE}

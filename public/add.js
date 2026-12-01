@@ -16,6 +16,18 @@ import { parseTags } from "./tags.js";
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// What she already has of a book: copies in the library, and any on the TBR
+// list (where Bought it moves it in, so she doesn't add it twice).
+export function copiesLine(list) {
+  const owned = list.filter((c) => c.list_code !== "wish");
+  const tbr = list.filter((c) => c.list_code === "wish");
+  const parts = [];
+  if (owned.length) parts.push(`Already in the library: ${owned.map((c) => `${c.title} (${c.list}, ${c.status})`).join("; ")}.`);
+  if (tbr.length) parts.push(`On the TBR list: ${tbr.map((c) => c.title).join("; ")}. If you bought it, tap Bought it on the TBR screen instead.`);
+  if (parts.length) parts.push("Save adds another copy.");
+  return parts.join(" ");
+}
+
 export function wireAdd({ api, toast, fillSelects, onChange }) {
   const dlg = $("#add-dialog");
   const form = $("#add-form");
@@ -51,8 +63,7 @@ export function wireAdd({ api, toast, fillSelects, onChange }) {
   }
 
   const yearNote = (b) => [b.first_year ? `First published ${b.first_year}` : null, b.cover_url ? "cover may be another edition" : null].filter(Boolean).join(" · ");
-  const copiesNote = (list) =>
-    list.length ? `Already in the library: ${list.map((c) => `${c.title} (${c.list}, ${c.status})`).join("; ")}. Save adds another copy.` : "";
+  const copiesNote = (list) => copiesLine(list);
 
   function clearResults() {
     $("#title-results").innerHTML = "";
@@ -72,6 +83,7 @@ export function wireAdd({ api, toast, fillSelects, onChange }) {
       shelf_location: String(f.get("shelf_location") || "").trim() || null,
     };
     for (const k of ["collection_id", "subcategory_id", "location_id"]) if (f.get(k)) body[k] = f.get(k);
+    if (body.list_code === "wish") { delete body.location_id; body.shelf_location = null; } // not on a shelf yet
     const tags = parseTags(f.get("tags"));
     if (tags.length) body.tags = tags;
     if (isbnRead.kind === "isbn") {
@@ -221,13 +233,19 @@ export function wireAdd({ api, toast, fillSelects, onChange }) {
 
   // Opens Add a book, empty. With an ISBN (one scanned on the hub), it looks
   // that book up straight away, as if she'd scanned it here.
-  function open(isbn) {
+  // With { list: "wish" } (from the TBR screen) it adds to TBR: no shelf or location yet.
+  function open(isbn, { list = "" } = {}) {
     form.reset();
     clearBook();
     msg("");
     $("#scan-log").innerHTML = "";
     usedCamera = false;
     fillSelects();
+    const tbr = list === "wish";
+    if (list) $("#add-list").value = list;
+    $("#add-heading").textContent = tbr ? "Add to TBR" : "Add a book";
+    $("#add-location-wrap").hidden = tbr;
+    $("#add-shelf-wrap").hidden = tbr;
     dlg.showModal();
     scan.focus();
     if (isbn) handleScan(readScan(isbn), isbn);
@@ -248,7 +266,7 @@ export function wireAdd({ api, toast, fillSelects, onChange }) {
         else scan.focus();
       } else {
         dlg.close();
-        toast(`Added ${saved.title}`);
+        toast(saved.list_code === "wish" ? `Added ${saved.title} to TBR` : `Added ${saved.title}`);
       }
     } catch (err) {
       msg(err.message);

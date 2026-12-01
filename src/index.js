@@ -7,6 +7,7 @@ import { lookupCovers, lookupBook, searchBooks, isCoverUrl, MAX_ISBNS_PER_CALL }
 import { readScan } from "../public/isbn.js";
 import { libraryKeys, startImport, importRows, listImports, undoImport } from "./import.js";
 import { sortByAuthor } from "./sort.js";
+import { TBR, checkTbrFields } from "./tbr.js";
 import { KINDS, listStatement, createSection, renameSection, setSectionDeleted, checkSections, bulkSet } from "./sections.js";
 import { cleanTags, setTagStatements, bulkTag } from "./tags.js";
 import { libraryStats } from "./stats.js";
@@ -130,6 +131,9 @@ async function listItems(env, url) {
   const q = (url.searchParams.get("q") || "").trim();
   const where = [showDeleted ? "s.deleted_at IS NOT NULL" : "s.deleted_at IS NULL"];
   const binds = [];
+  // TBR books aren't hers yet, so the library (and the bookcases, the hub and
+  // the shelf scan, which read this list) leave them out unless asked for.
+  if (!showDeleted && !url.searchParams.get("list")) where.push(`s.list_code <> '${TBR}'`);
   if (q) {
     where.push("(b.title LIKE ? OR b.authors LIKE ? OR b.isbn13 = ? OR b.isbn10 = ?)");
     binds.push(`%${q}%`, `%${q}%`, q, q);
@@ -182,7 +186,7 @@ const ITEM_FIELDS = [
   "collection_id", "list_code", "status_code", "rating", "review", "review_date",
   "notes", "began_date", "completed_date", "added_date", "copies", "shelf_location",
   "condition", "purchase_place", "purchase_date", "purchase_price",
-  "subcategory_id", "location_id",
+  "subcategory_id", "location_id", "buy_url", "priority",
 ];
 
 function pick(obj, fields) {
@@ -216,6 +220,8 @@ async function addBook(env, by, body) {
   const itemId = newId();
   const item = pick(body, ITEM_FIELDS);
   item.added_date ??= now().slice(0, 10);
+  const tbrError = checkTbrFields(item);
+  if (tbrError) return fail(400, tbrError);
   if ("status_code" in item && !(await statusIsLive(env, item.status_code))) return fail(400, "That status isn't on the menu any more.");
   const sectionError = await checkSections(env, item, { collection_id: item.collection_id ?? "default" });
   if (sectionError) return fail(400, sectionError);
@@ -264,6 +270,8 @@ async function updateItem(env, by, id, body) {
   if ("copies" in item && !(Number.isInteger(item.copies) && item.copies >= 1)) {
     return fail(400, "Copies needs to be a whole number, 1 or more.");
   }
+  const tbrError = checkTbrFields(item);
+  if (tbrError) return fail(400, tbrError);
   const sectionError = await checkSections(env, item, before);
   if (sectionError) return fail(400, sectionError);
   if ("status_code" in item && !(await statusIsLive(env, item.status_code))) return fail(400, "That status isn't on the menu any more.");
@@ -330,6 +338,8 @@ const CSV_COLUMNS = [
   "subcategory", "location",
   // For matching her row photos to her copies: which copy, its pictures and its spot.
   "id", "cover_url", "spine_url", "shelf_row", "shelf_pos",
+  // TBR books: her store link and priority.
+  "buy_url", "priority",
 ];
 function csvCell(v) {
   if (v === null || v === undefined) return "";
@@ -488,7 +498,7 @@ async function handleApi(request, env) {
     const scan = readScan(url.searchParams.get("isbn"));
     if (scan.kind !== "isbn") return fail(400, scan.message || "Type the whole ISBN.");
     const { results } = await env.DB.prepare(
-      `SELECT s.id, b.title, l.label AS list, st.label AS status
+      `SELECT s.id, b.title, s.list_code, l.label AS list, st.label AS status
          FROM shelf_items s JOIN books b ON b.id = s.book_id
          JOIN lists l ON l.code = s.list_code JOIN statuses st ON st.code = s.status_code
         WHERE s.deleted_at IS NULL AND (b.isbn13 = ? OR b.isbn10 = ?)`
@@ -521,12 +531,12 @@ async function handleApi(request, env) {
     }
     const titles = [...new Set([title, ...results.map((r) => r.title)].map((t) => t.toLowerCase()))];
     const { results: have } = await env.DB.prepare(
-      `SELECT lower(b.title) AS t, s.id, b.title, l.label AS list, st.label AS status
+      `SELECT lower(b.title) AS t, s.id, b.title, s.list_code, l.label AS list, st.label AS status
          FROM shelf_items s JOIN books b ON b.id = s.book_id
          JOIN lists l ON l.code = s.list_code JOIN statuses st ON st.code = s.status_code
         WHERE s.deleted_at IS NULL AND lower(b.title) IN (${titles.map(() => "?").join(", ")})`
     ).bind(...titles).all();
-    const copies = (t) => have.filter((h) => h.t === t.toLowerCase()).map(({ id, title, list, status }) => ({ id, title, list, status }));
+    const copies = (t) => have.filter((h) => h.t === t.toLowerCase()).map(({ id, title, list_code, list, status }) => ({ id, title, list_code, list, status }));
     return json({
       results: results.map((r) => ({ ...r, in_library: copies(r.title) })),
       typed_in_library: copies(title),

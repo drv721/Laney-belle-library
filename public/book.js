@@ -77,6 +77,19 @@ function coverBox(b) {
     : `<div class="cover" aria-hidden="true">No cover</div>`;
 }
 
+// TBR books (and any copy that still has a store link or priority from TBR):
+// her store link and the priority. Notes stay under Reading, for all books.
+export function tbrHtml(it) {
+  if (!(it.list_code === "wish" || it.buy_url || it.priority)) return "";
+  const pri = [["", "None"], ["1", "High"], ["2", "Medium"], ["3", "Low"]]
+    .map(([n, label]) => `<option value="${n}" ${String(it.priority ?? "") === n ? "selected" : ""}>${label}</option>`).join("");
+  return `
+    <h3>TBR</h3>
+    <label>Priority <select name="priority">${pri}</select></label>
+    <label>Your store link <input name="buy_url" type="url" inputmode="url" value="${esc(it.buy_url ?? "")}" placeholder="https://..." autocomplete="off"></label>
+`;
+}
+
 function render() {
   const it = page.item;
   const s = page.settings;
@@ -122,6 +135,7 @@ function render() {
     <label>Tags <input name="tags" value="${esc(it.tags.join(", "))}" placeholder="Separate tags with commas" autocomplete="off"></label>
     <div id="book-tag-suggest" class="tag-suggest" aria-label="Tags you already use"></div>
 
+${tbrHtml(it)}
     <h3>Reading</h3>
     <div class="pair">
       ${dateBox(it, "began_date", "Began")}
@@ -186,6 +200,17 @@ export function readChanges(form, item, fields = []) {
   number("rating", "Rating", { max: 5 });
   number("purchase_price", "Price");
   if (!val("copies")) delete out.copies; // copies can't be empty; leaving it blank keeps what's there
+
+  // TBR fields, only when the page shows them.
+  if (form.elements.priority) {
+    const p = val("priority");
+    set("priority", p ? Number(p) : null);
+  }
+  if (form.elements.buy_url) {
+    const u = val("buy_url");
+    if (u && !/^https:\/\/[^\s]+$/i.test(u)) errors.push("The store link needs to be a full web address that starts with https://.");
+    else set("buy_url", u || null);
+  }
 
   const c = readCustom(form, fields, item.custom || {});
   if (c.error) errors.push(c.error);
