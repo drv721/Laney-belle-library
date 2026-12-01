@@ -8,6 +8,7 @@ import { readScan } from "../public/isbn.js";
 import { libraryKeys, startImport, importRows, listImports, undoImport } from "./import.js";
 import { sortByAuthor } from "./sort.js";
 import { TBR, checkTbrFields } from "./tbr.js";
+import { searchClause } from "./search.js";
 import { KINDS, listStatement, createSection, renameSection, setSectionDeleted, checkSections, bulkSet } from "./sections.js";
 import { cleanTags, setTagStatements, bulkTag } from "./tags.js";
 import { libraryStats } from "./stats.js";
@@ -135,8 +136,9 @@ async function listItems(env, url) {
   // the shelf scan, which read this list) leave them out unless asked for.
   if (!showDeleted && !url.searchParams.get("list")) where.push(`s.list_code <> '${TBR}'`);
   if (q) {
-    where.push("(b.title LIKE ? OR b.authors LIKE ? OR b.isbn13 = ? OR b.isbn10 = ?)");
-    binds.push(`%${q}%`, `%${q}%`, q, q);
+    const s = searchClause(q);
+    where.push(...s.where);
+    binds.push(...s.binds);
   }
   for (const [param, col] of [
     ["status", "s.status_code"],

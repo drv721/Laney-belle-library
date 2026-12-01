@@ -11,6 +11,7 @@ import { attachScanBox } from "./scanbox.js";
 import { attachCamera } from "./camera.js";
 import { readScan } from "./isbn.js";
 import { spotLine } from "./hub.js";
+import { matchesSearch } from "./match.js";
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -177,14 +178,14 @@ function onScan(read, raw) {
 }
 
 function findByTitle() {
-  const q = normTitle($("#shelf-find").value);
+  const q = $("#shelf-find").value;
   const out = $("#shelf-found");
-  if (!q) { out.innerHTML = ""; return; }
-  const hits = library.filter((b) => normTitle(`${b.title} ${b.authors.join(" ")}`).includes(q)).slice(0, FIND_MAX);
+  if (!q.trim()) { out.innerHTML = ""; return; }
+  const hits = library.filter((b) => matchesSearch(b, q)).slice(0, FIND_MAX);
   out.innerHTML = hits.length
     ? hits.map((b) => `<li><div><div class="title">${esc(b.title)}</div><div class="author">${esc(b.authors.join(", "))}${b.location ? ` · ${esc(spotLine(b))}` : ""}</div></div>
         <div class="row-actions"><button data-pick="${esc(b.id)}" ${draft.ids.includes(b.id) ? "disabled" : ""}>${draft.ids.includes(b.id) ? "On the row" : "Add"}</button></div></li>`).join("")
-    : `<li class="muted">No book with that title. Try fewer words.</li>`;
+    : `<li class="muted">No book matches. Try fewer words.</li>`;
 }
 
 // A pasted list, left to right: matched lines join the row in order; the

@@ -6,6 +6,8 @@
 // store link of her own. Bought it moves the copy into her library, where
 // Shelf scan gives it a spot.
 
+import { matchesSearch } from "./match.js";
+
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -82,10 +84,18 @@ export function itemHtml(b) {
   </li>`;
 }
 
+// The line over the list: how many to buy, or how many match a search.
+export function countLine(shown, total, q) {
+  if (!total) return "";
+  if (!String(q ?? "").trim()) return `${total} ${total === 1 ? "book" : "books"} to buy`;
+  if (!shown) return `No TBR book matches. Try fewer words.`;
+  return `${shown} of ${total} ${total === 1 ? "book matches" : "books match"}`;
+}
+
 // ---------- the screen ----------
 
 export function wireTbr({ api, toast, openBook, openAdd, getSettings, onChange }) {
-  const view = { books: [], back: null, on: false };
+  const view = { books: [], back: null, on: false, q: "" };
 
   async function refresh() {
     try {
@@ -94,10 +104,16 @@ export function wireTbr({ api, toast, openBook, openAdd, getSettings, onChange }
       $("#tbr-count").textContent = err.message;
       return;
     }
+    render();
+  }
+
+  function render() {
     const n = view.books.length;
-    $("#tbr-count").textContent = n ? `${n} ${n === 1 ? "book" : "books"} to buy` : "";
+    const shown = view.books.filter((b) => matchesSearch(b, view.q));
+    $("#tbr-search").hidden = n === 0;
+    $("#tbr-count").textContent = countLine(shown.length, n, view.q);
     $("#tbr-empty").hidden = n > 0;
-    $("#tbr-list").innerHTML = view.books.map(itemHtml).join("");
+    $("#tbr-list").innerHTML = shown.map(itemHtml).join("");
   }
 
   async function open() {
@@ -125,6 +141,7 @@ export function wireTbr({ api, toast, openBook, openAdd, getSettings, onChange }
   const ownedList = () => (getSettings().lists.find((l) => l.is_default && l.code !== TBR) || { code: "owned" }).code;
 
   $("#tbr-close").addEventListener("click", close);
+  $("#tbr-search").addEventListener("input", (e) => { view.q = e.target.value; render(); });
   $("#tbr-add").addEventListener("click", () => openAdd("", { list: TBR }));
 
   $("#tbr-list").addEventListener("click", async (e) => {

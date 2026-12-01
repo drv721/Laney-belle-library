@@ -171,6 +171,15 @@ npx wrangler d1 migrations apply melanie-library --remote
 npx wrangler deploy
 ```
 
+## Search by title or author
+
+- The search box in the library, the hub and the TBR list takes any words from the title or the author's name, in any order: "le guin", "guin dispossessed" and "ursula le guin" all find The Dispossessed. An ISBN works too. Shelf scan's finder works the same way.
+- The library and the hub leave out TBR books; the TBR list has its own search box.
+- On the TBR list and in Shelf scan, accents don't matter ("garcia" finds García Márquez). The library and hub search the database, which matches accents as typed.
+- Files: `src/search.js` (library and hub), `public/match.js` (TBR and Shelf scan). Tests: `test/search.test.mjs`.
+
+No database change, so no migration. Pull, then `npx wrangler deploy`.
+
 ## Rules for every change
 
 1. Structure changes only through a new numbered file in `migrations/`. Never edit a migration that has already run.
