@@ -5,6 +5,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { backupToR2 } from "./backup.js";
 import { lookupCovers, lookupBook, searchBooks, isCoverUrl, completeBook, MAX_ISBNS_PER_CALL } from "./covers.js";
 import { readScan } from "../public/isbn.js";
+import { coverChoices } from "./choices.js";
 import { libraryKeys, startImport, importRows, listImports, undoImport } from "./import.js";
 import { sortByAuthor } from "./sort.js";
 import { TBR, checkTbrFields } from "./tbr.js";
@@ -261,7 +262,7 @@ async function updateItem(env, by, id, body) {
     if (!book.title) return fail(400, "A title is needed.");
   }
   if ("cover_url" in book && book.cover_url !== null && !isCoverUrl(book.cover_url)) {
-    return fail(400, "Covers can only come from Open Library.");
+    return fail(400, "Covers can only come from Open Library or Google Books.");
   }
   if ("copies" in item && !(Number.isInteger(item.copies) && item.copies >= 1)) {
     return fail(400, "Copies needs to be a whole number, 1 or more.");
@@ -475,6 +476,13 @@ async function handleApi(request, env) {
   if (path === "/api/books" && method === "GET") return json(await listItems(env, url));
   if (path === "/api/books" && method === "POST") return addBook(env, email, body);
   if (path === "/api/export.csv" && method === "GET") return exportCsv(env);
+
+  // Choose covers: a few cover choices for one copy's book. Saves nothing.
+  if (path === "/api/cover-choices" && method === "GET") {
+    const it = await getItem(env, url.searchParams.get("item") || "");
+    if (!it) return fail(404, "That book isn't in the library.");
+    return json({ item_id: it.id, title: it.title, authors: it.authors, ...(await coverChoices(env, it)) });
+  }
 
   // Covers for up to 25 ISBN-13s at a time: /api/covers?isbn=978...,978...
   if (path === "/api/covers" && method === "GET") {
