@@ -516,22 +516,22 @@ async function handleApi(request, env) {
     return json({ isbn13: scan.isbn13, isbn10: scan.isbn10, book: found, lookup_failed: lookupFailed, in_library: results });
   }
 
-  // Title search, for books with no barcode: /api/search?title=...&author=...
+  // Title or author search, for books with no barcode: /api/search?title=...&author=...
   // gives Open Library's matches, each with any copies already in the library
   // under the same title. It saves nothing.
   if (path === "/api/search" && method === "GET") {
     const title = (url.searchParams.get("title") || "").trim().slice(0, 200);
     const author = (url.searchParams.get("author") || "").trim().slice(0, 200);
-    if (title.length < 2) return fail(400, "Type at least part of the title.");
+    if (title.length < 2 && author.length < 2) return fail(400, "Type at least part of the title or the author.");
     let results = [];
     let searchFailed = false;
     try {
-      results = await searchBooks(env, title, author);
+      results = await searchBooks(env, title.length >= 2 ? title : "", author.length >= 2 ? author : "");
     } catch (err) {
       console.error("search", err);
       searchFailed = true;
     }
-    const titles = [...new Set([title, ...results.map((r) => r.title)].map((t) => t.toLowerCase()))];
+    const titles = [...new Set([title, ...results.map((r) => r.title)].filter(Boolean).map((t) => t.toLowerCase()))];
     const { results: have } = await env.DB.prepare(
       `SELECT lower(b.title) AS t, s.id, b.title, s.list_code, l.label AS list, st.label AS status
          FROM shelf_items s JOIN books b ON b.id = s.book_id
@@ -541,7 +541,7 @@ async function handleApi(request, env) {
     const copies = (t) => have.filter((h) => h.t === t.toLowerCase()).map(({ id, title, list_code, list, status }) => ({ id, title, list_code, list, status }));
     return json({
       results: results.map((r) => ({ ...r, in_library: copies(r.title) })),
-      typed_in_library: copies(title),
+      typed_in_library: title ? copies(title) : [],
       search_failed: searchFailed,
     });
   }

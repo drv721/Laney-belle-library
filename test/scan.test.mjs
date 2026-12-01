@@ -85,3 +85,14 @@ test("searchBooks asks by title and author and keeps only edition-safe fields", 
   await searchBooks({}, "dune", "");
   assert.equal(asked.searchParams.has("author"), false);
 });
+
+test("searchBooks takes an author on their own and brings back more of their books", async () => {
+  let asked;
+  const docs = Array.from({ length: 25 }, (_, i) => ({ key: `/works/OL${i}W`, title: `Book ${i}`, author_name: ["Ursula K. Le Guin"] }));
+  globalThis.fetch = async (url) => { asked = new URL(url); return new Response(JSON.stringify({ docs })); };
+  const r = await searchBooks({}, "", "le guin");
+  assert.equal(asked.searchParams.has("title"), false);
+  assert.equal(asked.searchParams.get("author"), "le guin");
+  assert.equal(asked.searchParams.get("limit"), "20");
+  assert.equal(r.length, 20);
+});

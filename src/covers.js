@@ -80,9 +80,15 @@ export async function lookupBook(env, isbn13) {
 // edition_count are in the docs' sample; subtitle is in their schema, which the
 // docs say may change, so it's optional.
 export const SEARCH_LIMIT = 8;
+// An author alone brings back more, since she's choosing among their books.
+export const AUTHOR_LIMIT = 20;
 
+// Title, author or both. Open Library's docs show an author on its own
+// (search.json?author=tolkien), so either one is enough.
 export async function searchBooks(env, title, author) {
-  const q = new URLSearchParams({ title, fields: "key,title,subtitle,author_name,first_publish_year,cover_i,edition_count", limit: String(SEARCH_LIMIT) });
+  const limit = title ? SEARCH_LIMIT : AUTHOR_LIMIT;
+  const q = new URLSearchParams({ fields: "key,title,subtitle,author_name,first_publish_year,cover_i,edition_count", limit: String(limit) });
+  if (title) q.set("title", title);
   if (author) q.set("author", author);
   const res = await fetch(`https://openlibrary.org/search.json?${q}`, {
     headers: { "User-Agent": userAgent(env), Accept: "application/json" },
@@ -101,5 +107,5 @@ export async function searchBooks(env, title, author) {
       cover_url: Number.isInteger(d.cover_i) && d.cover_i > 0 ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : null,
     }))
     .filter((b) => b.title)
-    .slice(0, SEARCH_LIMIT);
+    .slice(0, limit);
 }

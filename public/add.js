@@ -6,7 +6,7 @@
 // A scan looks the book up (Open Library, through the Worker) and fills the
 // form for her to check. For a pile of books, Bulk scan (public/bulk.js)
 // collects the scans and shows duplicates once she's done.
-// A book with no barcode can be found by title instead (Find by title).
+// A book with no barcode can be found by title or author instead (Find by title or author).
 
 import { readScan } from "./isbn.js";
 import { attachScanBox } from "./scanbox.js";
@@ -149,12 +149,12 @@ export function wireAdd({ api, toast, fillSelects, onChange }) {
 
   attachScanBox(scan, handleScan);
 
-  // ---- Find by title ----
+  // ---- Find by title or author ----
   async function findByTitle() {
     const title = form.elements.title.value.trim();
     const author = form.elements.author.value.split(",")[0].trim();
     const note = (t) => ($("#title-msg").textContent = t);
-    if (title.length < 2) { note("Type at least part of the title first."); form.elements.title.focus(); return; }
+    if (title.length < 2 && author.length < 2) { note("Type at least part of the title or the author first."); form.elements.title.focus(); return; }
     const seq = ++add.seq;
     $("#title-results").hidden = true;
     note("Searching Open Library...");
@@ -170,7 +170,8 @@ export function wireAdd({ api, toast, fillSelects, onChange }) {
     const typed = copiesNote(r.typed_in_library);
     if (r.search_failed) { note(`Couldn't reach the book search just now. You can still Save what you typed.${typed ? " " + typed : ""}`); return; }
     if (!r.results.length) {
-      note(`No matches on Open Library${author ? " for that title and author" : ""}. Check the spelling, try fewer words, or Save what you typed.${typed ? " " + typed : ""}`);
+      const what = title && author ? " for that title and author" : title ? "" : " for that author";
+      note(`No matches on Open Library${what}. Check the spelling, try fewer words, or Save what you typed.${typed ? " " + typed : ""}`);
       return;
     }
     note(`${r.results.length === 1 ? "1 match" : `${r.results.length} matches`}. Tap the right one, or keep what you typed.`);
