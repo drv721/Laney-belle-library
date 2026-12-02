@@ -7,7 +7,7 @@ A home-screen web app for her books. One Cloudflare Worker serves the app and it
 - `migrations/0001_initial.sql`: every table the Christmas plan needs. Books, her copies, statuses, lists (owned, wish list, borrowed, previously owned), collections, tags, custom fields, a change log, and import tables that keep every original Libib row.
 - `src/index.js`: the API. Add, edit, remove (hidden, never erased), restore, search, filter, sort, rename a status, export a spreadsheet. Every change is written to the change log. It checks the Access sign-in on every request and only lets the two allowed emails in.
 - `src/backup.js`: the nightly copy to R2, deleting anything older than the newest 30.
-- `public/`: the app itself, dark theme, list or cover view, add a book by hand, tap a status to change it, remove with undo, a Recently removed view, and the Libib import. Settings (top bar) holds Subcategories and locations, Recently removed, Import from Libib and Export spreadsheet.
+- `public/`: the app itself, dark theme, list or cover view, add a book by hand, tap a status to change it, remove with undo, a Recently removed view, and the Libib import. Settings is grouped: Library (Stats, Recently removed), Covers and photos (Covers, Add pictures, Shelf scan), Organize (Subcategories and locations, Fields and statuses), Import and export, and This device (Library hub).
 
 Statuses start as Libib's four: Not begun, In progress, Completed, Abandoned. Books store a fixed code, so renaming a status never touches a book.
 
@@ -33,10 +33,10 @@ No database change is needed for this, so no migration runs. Pull, then `npx wra
 - Tap any book in the list (or its cover in Covers view) to open its page. Every detail is there: title, subtitle, authors (one per line), ISBNs, publisher, published, pages, description, status, list, collection, copies, shelf location, condition, added, reading dates, rating, review, notes and purchase details.
 - Save sends only what changed, through `PATCH /api/books/{id}`, so the change log shows exactly what moved. Enter in a box never saves; only the Save button does.
 - ISBNs are checked before saving. A valid ISBN-10 fills in an empty ISBN-13 and the other way round.
-- Find cover looks the ISBN up on Open Library and saves the cover. Add an ISBN first for a book that has none.
+- Choose cover (Change cover once it has one) shows covers for that book from Open Library and Google Books. Her tap saves it.
 - Book details (title, authors, ISBN...) are shared by every copy of the same book, so fixing one fixes both. Shelf details belong to that copy.
 - Remove on the page works like Remove on the row, with Undo.
-- The server refuses an empty title, a cover from anywhere but Open Library, and copies below 1.
+- The server refuses an empty title, a cover from anywhere but Open Library, Google Books or her own photos, and copies below 1.
 - Files: `public/book.js`, tests in `test/book.test.mjs`.
 
 ## Sort, filter, subcategories and locations
@@ -49,8 +49,8 @@ No database change is needed for this, so no migration runs. Pull, then `npx wra
 - The export spreadsheet has subcategory and location columns.
 - **Select** (beside the book count) sets a subcategory and a location on many books at once. Tap books to tick them, or Select all to tick everything the list shows. Pick a subcategory, a location or both in the bar at the bottom ("Leave as is" keeps what each book has), then Set. Undo puts every book back as it was. Only books on screen stay ticked, so a change never reaches a book she can't see. A good way to sort the library: filter Subcategory to Not set yet, search an author or series, Select all, Set.
 - **Tags**: type them on the book page or in Add a book, with commas between. The tags she already uses show underneath; a tap adds one, so a tag isn't typed three ways. Names match without regard to case ("fantasy" uses the existing "Fantasy"). In Select, type a tag and tap Add tag or Take off to change many books at once, with Undo. A tag on no book drops out of the menus.
-- **Library hub** (Settings, then Library hub on this device) turns a device into a find and scan screen for the shelves, meant for the iPad. Type a title or author and the covers show with each book's spot; tap one to see where it is, with Open book page for the rest. Scan a book with the Inateck scanner (no tap first) or Scan with camera: a book she has shows where it is, a book she doesn't have opens Add a book with its details looked up. After 3 quiet minutes the screen clears itself. It stays on for that device only, until Full library. Adding `?hub` to the end of the app's address turns it on too, for a Home Screen bookmark.
-- **Library stats** (Settings, then Library stats) counts the library: books, authors, copies and pages, books added this month and this year, books finished this year, then rows by status, list, location, subcategory, most used tags and the authors with the most books. Every location and subcategory she has shows, even at 0, plus Not set yet. Tap a row to see those books in the library with that menu set; an author's row searches for the name. Removed books never count.
+- **Library hub** (Settings, then Library hub) turns a device into a find and scan screen for the shelves, meant for the iPad. Type a title or author and the covers show with each book's spot; tap one to see where it is, with Open book page for the rest. Scan a book with the Inateck scanner (no tap first) or Scan with camera: a book she has shows where it is, a book she doesn't have opens Add a book with its details looked up. After 3 quiet minutes the screen clears itself. It stays on for that device only, until Full library. Adding `?hub` to the end of the app's address turns it on too, for a Home Screen bookmark.
+- **Library stats** (Settings, then Stats) counts the library: books, authors, copies and pages, books added this month and this year, books finished this year, then rows by status, list, location, subcategory, most used tags and the authors with the most books. Every location and subcategory she has shows, even at 0, plus Not set yet. Tap a row to see those books in the library with that menu set; an author's row searches for the name. Removed books never count.
 - Books from different collections can share a location, but a subcategory can only be set on books from one collection.
 - Saves through `POST /api/books/bulk`, 100 books per call, with one change-log row per book. Files: `bulkSet` in `src/sections.js`, `public/select.js`. Tests: `test/select.test.mjs`.
 - Files: `migrations/0002_subcategories_locations.sql`, `src/sections.js` (API), `src/sort.js` (author sort), `public/sections.js` (the screen), menus in `public/app.js`, `public/book.js`, `public/add.js`. Tests: `test/sort.test.mjs`, `test/book.test.mjs`.
@@ -133,7 +133,7 @@ npx wrangler deploy
 
 ## Bookcases (each case drawn, books in their spots)
 
-- Settings > Bookcases: one case at a time, picked by room (or Prev and Next). Each row shows its books standing left to right in their saved spots. Glass doors swing open when the case shows, and Close doors and Open doors move them again.
+- Bookcases (a tab): one case at a time, picked by room (or Prev and Next). Each row shows its books standing left to right in their saved spots. Glass doors swing open when the case shows; a tap on closed doors opens them.
 - Tap a spine to open the book page. Books in a place with no row yet are listed under the case.
 - The book page has Show on the bookcase when the book has a place: it opens that case and points the book out. Back returns to the library or the hub, wherever she came from.
 - Nothing here changes a book. It reads the spots that Shelf scan saves.
@@ -261,3 +261,10 @@ Open http://localhost:8787 and the library should look the way it did that night
 The restore replaces every table in the copy, so anything added after that night is gone unless it's re-added.
 
 Copies made before this restore change is deployed don't hold subcategories or locations. Restoring one of those keeps the subcategories and locations already in the database, and books whose subcategory or location isn't there come back with none set.
+
+## Covers
+
+- **Settings, then Covers** goes through every book with no cover, one at a time, with up to six covers from Open Library and Google Books (her ISBN's edition first). A tap saves it, None of these moves on and puts the book last next time, and Undo takes the last pick off. A book's page has the same for that one book (Choose cover, or Change cover).
+- Every new book and every import already looks up its own cover, so there's no separate fill-everything step.
+- Google Books needs `npx wrangler secret put GOOGLE_BOOKS_KEY` (an API key restricted to the Books API). Without it, choices come from Open Library alone. Google covers link to their Google Books page, as Google asks.
+- Files: `src/choices.js`, route `GET /api/cover-choices?item=`, `public/choosecovers.js`, shared helpers in `public/coverfill.js`. Tests in `test/choices.test.mjs`.

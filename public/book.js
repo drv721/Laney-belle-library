@@ -98,7 +98,7 @@ function render() {
   const s = page.settings;
   const v = (k) => esc(it[k] ?? "");
   $("#book-cover").innerHTML = coverBox(it);
-  $("#book-cover-find").hidden = Boolean(it.cover_url);
+  $("#book-cover-find").textContent = it.cover_url ? "Change cover" : "Choose cover";
   $("#book-show-case").hidden = !(s.locations || []).some((l) => l.id === it.location_id);
   $("#book-cover-msg").textContent = "";
   $("#book-msg").textContent = "";
@@ -231,7 +231,7 @@ export function openBook(item, settings) {
   $("#book-dialog").scrollTop = 0;
 }
 
-export function wireBook({ api, toast, onChange, onShowCase }) {
+export function wireBook({ api, toast, onChange, onShowCase, chooseCover }) {
   const dlg = $("#book-dialog");
   const form = $("#book-form");
 
@@ -293,27 +293,16 @@ export function wireBook({ api, toast, onChange, onShowCase }) {
     }
   });
 
-  // Cover from Open Library by ISBN. Uses what's typed in the ISBN boxes, so
-  // she can add an ISBN and find the cover in one go; both save with Save.
-  $("#book-cover-find").addEventListener("click", async () => {
-    const msg = $("#book-cover-msg");
-    let i13 = form.elements.isbn13.value.replace(/[^0-9]/g, "");
-    const i10 = form.elements.isbn10.value.replace(/[^0-9Xx]/g, "").toUpperCase();
-    if (!isbn13Valid(i13) && isbn10Valid(i10)) i13 = isbn10To13(i10);
-    if (!isbn13Valid(i13)) { msg.textContent = "Add a valid ISBN first, then find the cover."; return; }
-    msg.textContent = "Looking on Open Library...";
-    try {
-      const got = await api(`/api/covers?isbn=${i13}`);
-      if (!got[i13]) { msg.textContent = "Open Library has no cover for that ISBN."; return; }
-      const saved = await api(`/api/books/${page.item.id}`, { method: "PATCH", body: { cover_url: got[i13] } });
+  // Covers for this book from Open Library and Google Books (public/choosecovers.js).
+  // A pick saves straight away; Change cover swaps one she has.
+  $("#book-cover-find").addEventListener("click", () => {
+    $("#book-cover-msg").textContent = "";
+    chooseCover(page.item, async (saved) => {
       page.item.cover_url = saved.cover_url;
       $("#book-cover").innerHTML = coverBox(saved);
-      $("#book-cover-find").hidden = true;
-      const typed = i13 !== (page.item.isbn13 || "");
-      msg.textContent = typed ? "Cover saved. Tap Save to keep the ISBN too." : "Cover saved.";
+      $("#book-cover-find").textContent = "Change cover";
+      $("#book-cover-msg").textContent = "Cover saved.";
       await onChange();
-    } catch (err) {
-      msg.textContent = `Couldn't get a cover just now: ${err.message}`;
-    }
+    });
   });
 }

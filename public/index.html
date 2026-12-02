@@ -235,7 +235,6 @@
     </div>
     <p id="cases-count" class="muted" role="status"></p>
     <div id="cases-stage" class="cases-stage"></div>
-    <button type="button" id="cases-doors" class="ghost" hidden>Close doors</button>
     <p class="muted">Tap a book to open it. Books go in their spots with Shelf scan in Settings.</p>
     <div id="cases-loose"></div>
   </section>
@@ -274,7 +273,7 @@
       <label>Tags <input name="tags" placeholder="Separate tags with commas" autocomplete="off"></label>
       <div id="add-tag-suggest" class="tag-suggest" aria-label="Tags you already use"></div>
       <div class="dialog-actions">
-        <button type="button" id="add-cancel" class="ghost">Done</button>
+        <button type="button" id="add-cancel" class="ghost">Cancel</button>
         <button type="submit" value="next" class="ghost">Save and scan next</button>
         <button type="submit" value="close" class="primary">Save</button>
       </div>
@@ -287,7 +286,7 @@
       <div class="book-head">
         <div id="book-cover"></div>
         <div class="book-cover-actions">
-          <button type="button" id="book-cover-find" class="ghost">Find cover</button>
+          <button type="button" id="book-cover-find" class="ghost">Choose cover</button>
           <button type="button" id="book-show-case" class="ghost" hidden>Show on the bookcase</button>
           <p id="book-cover-msg" class="muted" role="status"></p>
         </div>
@@ -342,7 +341,7 @@
 
   <dialog id="choose-dialog">
     <form method="dialog" id="choose-form">
-      <h2>Choose covers</h2>
+      <h2>Covers</h2>
       <p id="choose-count" class="muted"></p>
       <p id="choose-book" class="choose-book"></p>
       <p id="choose-msg" class="muted" role="status"></p>
@@ -355,73 +354,34 @@
       </div>
     </form>
   </dialog>
-  <dialog id="covers-dialog">
-    <form method="dialog" id="covers-form">
-      <h2>Find missing covers</h2>
-      <p id="covers-msg" class="muted" role="status"></p>
-      <progress id="covers-progress" max="1" value="0" hidden></progress>
-      <ul id="covers-missing" class="covers-missing" aria-label="Still without a cover" hidden></ul>
-      <div class="dialog-actions">
-        <button type="button" id="covers-undo" class="ghost" hidden>Undo</button>
-        <button type="button" id="covers-stop" class="ghost" hidden>Stop</button>
-        <button type="button" id="covers-close" class="ghost">Close</button>
-        <button type="button" id="covers-start" class="primary" hidden>Find covers</button>
-      </div>
-    </form>
-  </dialog>
 
   <dialog id="settings-dialog">
     <form method="dialog" id="settings-form">
       <h2>Settings</h2>
+      <h3 class="settings-head">Library</h3>
       <ul class="settings-list">
-        <li><button type="button" id="stats-open" class="settings-item">
-          <span>Library stats</span>
-          <span class="muted">Counts by status, location, subcategory, tag and author</span>
-        </button></li>
-        <li><button type="button" id="cases-open" class="settings-item">
-          <span>Bookcases</span>
-          <span class="muted">See each case with the books where they sit</span>
-        </button></li>
-        <li><button type="button" id="covers-open" class="settings-item">
-          <span>Find missing covers</span>
-          <span class="muted">Looks up every book with no cover on Open Library</span>
-        </button></li>
-        <li><button type="button" id="choose-open" class="settings-item">
-          <span>Choose covers</span>
-          <span class="muted">Pick each missing cover from Open Library and Google Books</span>
-        </button></li>
-        <li><button type="button" id="pictures-open" class="settings-item">
-          <span>Add pictures</span>
-          <span class="muted">Spines and cover photos from a pictures file</span>
-        </button></li>
-        <li><button type="button" id="shelf-open" class="settings-item">
-          <span>Shelf scan</span>
-          <span class="muted">Scan a row left to right to save where each book sits</span>
-        </button></li>
-        <li><button type="button" id="sections-open" class="settings-item">
-          <span>Subcategories and locations</span>
-          <span class="muted">Add, rename or remove them</span>
-        </button></li>
-        <li><button type="button" id="fields-open" class="settings-item">
-          <span>Fields and statuses</span>
-          <span class="muted">Add your own fields to the book page, and your own statuses</span>
-        </button></li>
-        <li><button type="button" id="show-deleted" class="settings-item">
-          <span>Recently removed</span>
-          <span class="muted">See removed books and put them back</span>
-        </button></li>
-        <li><button type="button" id="import-open" class="settings-item">
-          <span>Import from Libib</span>
-          <span class="muted">Bring in spreadsheets exported from Libib</span>
-        </button></li>
-        <li><button type="button" id="hub-open" class="settings-item">
-          <span>Library hub on this device</span>
-          <span class="muted">A find and scan screen for the iPad by the shelves</span>
-        </button></li>
-        <li><a id="export" class="settings-item" href="/api/export.csv">
-          <span>Export spreadsheet</span>
-          <span class="muted">Every book in one file for Excel or Numbers</span>
-        </a></li>
+        <li><button type="button" id="stats-open" class="settings-item">Stats</button></li>
+        <li><button type="button" id="show-deleted" class="settings-item">Recently removed</button></li>
+      </ul>
+      <h3 class="settings-head">Covers and photos</h3>
+      <ul class="settings-list">
+        <li><button type="button" id="choose-open" class="settings-item">Covers</button></li>
+        <li><button type="button" id="pictures-open" class="settings-item">Add pictures</button></li>
+        <li><button type="button" id="shelf-open" class="settings-item">Shelf scan</button></li>
+      </ul>
+      <h3 class="settings-head">Organize</h3>
+      <ul class="settings-list">
+        <li><button type="button" id="sections-open" class="settings-item">Subcategories and locations</button></li>
+        <li><button type="button" id="fields-open" class="settings-item">Fields and statuses</button></li>
+      </ul>
+      <h3 class="settings-head">Import and export</h3>
+      <ul class="settings-list">
+        <li><button type="button" id="import-open" class="settings-item">Import from Libib</button></li>
+        <li><a id="export" class="settings-item" href="/api/export.csv">Export spreadsheet</a></li>
+      </ul>
+      <h3 class="settings-head">This device</h3>
+      <ul class="settings-list">
+        <li><button type="button" id="hub-open" class="settings-item">Library hub</button></li>
       </ul>
       <p id="who" class="muted"></p>
       <div class="dialog-actions">

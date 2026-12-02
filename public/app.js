@@ -16,7 +16,6 @@ import { wireTbr } from "./tbr.js";
 import { wirePictures } from "./pictures.js";
 import { wireStats } from "./stats.js";
 import { wireTabs } from "./tabs.js";
-import { wireCoverFill } from "./coverfill.js";
 import { wireChooseCovers } from "./choosecovers.js";
 
 const $ = (sel) => document.querySelector(sel);
@@ -425,7 +424,9 @@ function wire() {
 
   const adder = wireAdd({ api, toast, fillSelects, onChange: reloadSettings }); // a new tag shows up in the menus
   wireBulk({ api, onChange: loadBooks });
-  wireBook({ api, toast, onChange: reloadSettings, onShowCase: openCases });
+  // Covers: all books with no cover from Settings, or one book from its page.
+  const chooseCovers = wireChooseCovers({ api, onChange: reloadSettings });
+  wireBook({ api, toast, onChange: reloadSettings, onShowCase: openCases, chooseCover: chooseCovers.openOne });
   refreshAddTags = wireTagBox($("#add-form").elements.tags, $("#add-tag-suggest"), () => state.settings.tags);
   wireSections({ api, toast, getSettings: () => state.settings, onChange: reloadSettings });
   $("#sections-open").addEventListener("click", fromSettings(openSections));
@@ -439,11 +440,7 @@ function wire() {
   $("#shelf-open").addEventListener("click", fromSettings(openShelf));
   wireCases({ api, getSettings: () => state.settings, openBook });
   wirePictures({ api, onChange: reloadSettings });
-  const coverFill = wireCoverFill({ api, onChange: reloadSettings });
-  $("#covers-open").addEventListener("click", fromSettings(() => coverFill.open()));
-  const chooseCovers = wireChooseCovers({ api, onChange: reloadSettings });
   $("#choose-open").addEventListener("click", fromSettings(() => chooseCovers.open()));
-  $("#cases-open").addEventListener("click", fromSettings(() => openCases()));
   tbr = wireTbr({ api, toast, openBook, openAdd: adder.open, getSettings: () => state.settings, onChange: reloadSettings });
   // The tab bar. Each tab starts from the library, so a screen's Back (on the
   // hub, where the bar is hidden) still leads somewhere sensible.
