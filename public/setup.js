@@ -271,6 +271,7 @@ export function wireSetup({ api, toast, getSettings, reloadSettings, openImport,
         </div>
         <label class="setup-check"><input type="checkbox" name="doors" ${p.doors === "glass" ? "checked" : ""}> Glass doors</label>
         <label class="button setup-camera">${p.photo_url ? "Retake photo" : "Take a photo"}<input type="file" accept="image/*" capture="environment" data-photo="case" hidden></label>
+        ${p.photo_url ? `<button type="button" class="primary" data-rows-of="${esc(p.id)}">Photograph its ${esc(p.shelf_word === "Cubby" ? "cubbies" : `${(p.shelf_word || "Row").toLowerCase()}s`)}</button>` : ""}
         ${p.count ? "" : `<button type="button" class="ghost setup-remove" data-remove-case="${esc(p.id)}">Remove this bookcase</button>`}
       </div>
     </li>`;
@@ -279,7 +280,8 @@ export function wireSetup({ api, toast, getSettings, reloadSettings, openImport,
   async function drawCases() {
     const places = getSettings().locations;
     body.innerHTML = `
-      <p>Check each bookcase's name, the room it's in and how many rows it has, and take a photo of it.</p>
+      <p>Check each bookcase's name, the room it's in and how many rows it has, and take a photo of the whole bookcase.</p>
+      <p class="muted">Reading the books comes next, one row at a time: after the photo, tap Photograph its rows, or Next.</p>
       <p class="muted setup-note">The first time you tap Take a photo, your device asks to use the camera. Stand back so the whole bookcase fits, with the doors open.</p>
       <ul class="setup-cards">${places.map(caseCard).join("")}</ul>
       <form id="setup-add-case" class="setup-add"><input name="name" placeholder="Another bookcase, like Bedroom shelf" maxlength="60" autocomplete="off"><button type="submit">Add</button></form>`;
@@ -315,6 +317,13 @@ export function wireSetup({ api, toast, getSettings, reloadSettings, openImport,
       toast(err.message);
       if (t.name) await drawCases(); // put back what's saved
     }
+  });
+
+  body.addEventListener("click", async (e) => {
+    const t = e.target.closest("[data-rows-of]");
+    if (!t || s.step !== "cases") return;
+    await save({ place: t.dataset.rowsOf, step: "rows", status: "started" });
+    await openSetup("rows");
   });
 
   body.addEventListener("click", async (e) => {
