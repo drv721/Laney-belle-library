@@ -225,7 +225,7 @@ Files: `public/setup.js`, `public/tour.js`, `public/update.js`, `src/setup.js`, 
 
 ## iPad widget
 
-A web app can't put a widget on the Home Screen, so the widget runs in the free Scriptable app (App Store). It shows books in the library, the TBR count, reading now, finished this year, and up to three titles she's reading, in her navy and blush. A tap opens the library. Made for the large and extra large sizes.
+A web app can't put a widget on the Home Screen, so the widget runs in the free Scriptable app (App Store). It shows books in the library, the TBR count, how many of L. Frank Baum's 14 Oz books she has (by title, not edition), and the newest book she added with its cover, in her navy and blush. Books from a Libib import never count as newest, since they all arrive at once. Once she marks books as being read, what she's reading and how many she's finished this year show under the tiles. A tap opens the library. Made for the large and extra large sizes.
 
 It reads `GET /api/widget`. The widget signs in with a Cloudflare Access service token instead of an email, and the Worker accepts that token on `/api/widget` only, and only the Client ID saved as `WIDGET_CLIENT_ID`. Every other request still needs one of the two emails.
 

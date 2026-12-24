@@ -1,15 +1,17 @@
 // Laney Belle Library: a Home Screen widget for the Scriptable app on iPad.
-// Shows books in the library, the TBR count, how many she's reading and how
-// many she's finished this year, with up to three titles she's reading.
-// Made for the large and extra large sizes. A tap opens the library app.
+// Shows books in the library, the TBR count, how many of L. Frank Baum's 14
+// Oz books she has, and the newest book she added. Once she marks books as
+// being read, what she's reading and how many she's finished this year show
+// under the tiles. Made for the large and extra large sizes. A tap opens the
+// library app.
 //
 // Setup (once, on the iPad): paste this whole file into a new Scriptable
 // script named "Laney Belle Library" and tap Run. It asks for the iPad widget
 // service token's Client ID and Client Secret and keeps them in this iPad's
 // keychain, never in the script. README, "iPad widget", has the steps.
 //
-// Scriptable docs used: ListWidget, WidgetStack, WidgetText, Request,
-// Keychain, Alert, FileManager, config, Script (docs.scriptable.app).
+// Scriptable docs used: ListWidget, WidgetStack, WidgetText, WidgetImage,
+// Request, Keychain, Alert, FileManager, config, Script (docs.scriptable.app).
 
 const APP = "https://melanie-library.vegajunkmail.workers.dev";
 const ID_KEY = "laney-belle-library-widget-client-id";
@@ -64,25 +66,71 @@ function cached() {
   try { return JSON.parse(fm.readString(cachePath)); } catch { return null; }
 }
 
-function tile(row, value, label, big) {
+function tileBox(row) {
   const t = row.addStack();
   t.layoutVertically();
   t.backgroundColor = new Color("#FFFFFF", 0.08);
   t.cornerRadius = 16;
   t.setPadding(12, 14, 12, 14);
-  const v = t.addText(Number(value).toLocaleString("en-US"));
+  return t;
+}
+
+function label(t, text, big) {
+  const l = t.addText(text.toUpperCase());
+  l.font = Font.semiboldSystemFont(big ? 13 : 11);
+  l.textColor = BLUSH;
+  l.lineLimit = 1;
+  l.minimumScaleFactor = 0.7;
+}
+
+function tile(row, value, text, big) {
+  const t = tileBox(row);
+  const v = t.addText(typeof value === "number" ? value.toLocaleString("en-US") : String(value));
   v.font = Font.boldRoundedSystemFont(big ? 46 : 34);
   v.textColor = WHITE;
   v.minimumScaleFactor = 0.5;
   v.lineLimit = 1;
-  const l = t.addText(label.toUpperCase());
-  l.font = Font.semiboldSystemFont(big ? 13 : 11);
-  l.textColor = BLUSH;
+  label(t, text, big);
   t.addSpacer(null);
   return t;
 }
 
-function build(data, note) {
+// The newest book she added: its cover beside its title, or the title alone.
+function newestTile(row, newest, cover, big) {
+  const t = tileBox(row);
+  const line = t.addStack();
+  if (cover) {
+    const img = line.addImage(cover);
+    img.imageSize = new Size(big ? 46 : 36, big ? 70 : 54);
+    img.cornerRadius = 4;
+    line.addSpacer(12);
+  }
+  const words = line.addStack();
+  words.layoutVertically();
+  const title = words.addText(newest ? newest.title : "The next book you add shows here.");
+  title.font = newest ? Font.semiboldSystemFont(big ? 18 : 15) : Font.systemFont(big ? 15 : 13);
+  title.textColor = WHITE;
+  title.lineLimit = 2;
+  title.minimumScaleFactor = 0.8;
+  words.addSpacer(4);
+  label(words, "Newest addition", big);
+  line.addSpacer(null);
+  t.addSpacer(null);
+  return t;
+}
+
+async function loadCover(newest) {
+  if (!newest?.cover_url || !/^https:\/\//.test(newest.cover_url)) return null;
+  try {
+    const r = new Request(newest.cover_url);
+    r.timeoutInterval = 10;
+    return await r.loadImage();
+  } catch {
+    return null;
+  }
+}
+
+function build(data, note, cover) {
   const big = config.widgetFamily === "extraLarge";
   const w = new ListWidget();
   w.backgroundColor = NAVY;
@@ -115,20 +163,28 @@ function build(data, note) {
   tile(top, data.tbr, "To be read", big);
   w.addSpacer(10);
   const bottom = w.addStack();
-  tile(bottom, data.reading, "Reading now", big);
+  const oz = data.oz || { have: 0, of: 14 };
+  tile(bottom, `${oz.have} of ${oz.of}`, "Baum's Oz books", big);
   bottom.addSpacer(10);
-  tile(bottom, data.finished_this_year, `Finished in ${data.year}`, big);
+  newestTile(bottom, data.newest, cover, big);
 
-  if (data.reading_titles?.length) {
-    w.addSpacer(big ? 16 : 12);
-    const h = w.addText("READING NOW");
-    h.font = Font.semiboldSystemFont(11);
-    h.textColor = SLATE;
-    for (const title of data.reading_titles) {
-      const t = w.addText(title);
+  // Reading shows only once she marks books, so it never sits at zero.
+  const reading = data.reading_titles || [];
+  if (reading.length || data.finished_this_year > 0) {
+    w.addSpacer(big ? 14 : 10);
+    if (reading.length) {
+      const h = w.addText("READING NOW");
+      h.font = Font.semiboldSystemFont(11);
+      h.textColor = SLATE;
+      const t = w.addText(reading.join(" · "));
       t.font = Font.systemFont(big ? 16 : 14);
       t.textColor = WHITE;
       t.lineLimit = 1;
+    }
+    if (data.finished_this_year > 0) {
+      const f = w.addText(`Finished in ${data.year}: ${data.finished_this_year.toLocaleString("en-US")}`);
+      f.font = Font.systemFont(big ? 14 : 12);
+      f.textColor = SLATE;
     }
   }
   w.addSpacer(null);
@@ -160,7 +216,8 @@ if (Keychain.contains(ID_KEY) && Keychain.contains(SECRET_KEY)) {
   }
 }
 
-const widget = build(data, note);
+const cover = data ? await loadCover(data.newest) : null;
+const widget = build(data, note, cover);
 if (config.runsInWidget) Script.setWidget(widget);
 else await widget.presentExtraLarge();
 Script.complete();
