@@ -193,7 +193,7 @@ No database change, so no migration. Pull, then `npx wrangler deploy`.
   6. Install: steps for the device she's on (iPhone, iPad, Mac Safari, Chrome, Edge), and the others folded underneath.
 - Where she is in setup is kept on the server per email (table `app_state`), so it picks up on any device, and Daniel testing doesn't move her place. Settings > Set up my library opens it again any time.
 - **Updates**: the app checks which version is running (`/api/version`, from the Worker's version metadata) when it opens, when she comes back to it, and every 30 minutes. After a deploy, a bar says a new version is ready, with **Restart**.
-- Colors and type follow laneybelleinc.com: navy #283D58, slate blue, grays and blush #FFD1DC; Lato for headings and buttons, Raleway for text, served from the app (`public/fonts`, SIL Open Font License). In dark mode the accent is blush on navy.
+- Colors and type follow laneybelleinc.com: navy #283D58, slate blue, grays and blush #FFD1DC; Rubik for titles and Lato for text, labels and buttons, as her site's Squarespace style file sets them (checked Dec 24), served from the app (`public/fonts`, SIL Open Font License). In dark mode the accent is blush on navy.
 
 ### Reading shelf photos (optional)
 
