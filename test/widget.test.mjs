@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { widgetStats, yearIn, ozTitles, BAUM_OZ, READING_SHOWN } from "../src/widget.js";
+import { widgetStats, yearIn, ozTitles, daySeed, BAUM_OZ, READING_SHOWN, COVERS_SHOWN } from "../src/widget.js";
 
 test("yearIn uses Chicago's calendar: just after midnight UTC on New Year's is still last year there", () => {
   assert.equal(yearIn("America/Chicago", new Date("2027-01-01T03:00:00Z")), "2026");
@@ -34,7 +34,13 @@ test("each of the 14 titles matches its own pattern and no other", () => {
   }
 });
 
-test("widgetStats asks for seven results and shapes them", async () => {
+test("daySeed holds all day in Chicago and changes the next day", () => {
+  const a = daySeed(new Date("2026-12-24T07:00:00Z"));
+  assert.equal(daySeed(new Date("2026-12-25T05:59:00Z")), a);
+  assert.notEqual(daySeed(new Date("2026-12-25T06:01:00Z")), a);
+});
+
+test("widgetStats asks for eight results and shapes them", async () => {
   const seen = [];
   const env = {
     DB: {
@@ -46,24 +52,31 @@ test("widgetStats asks for seven results and shapes them", async () => {
         { results: [{ n: 0 }] },
         { results: [{ title: "Rebecca" }, { title: "Dune" }] },
         { results: [{ title: "The Road to Oz", authors: '["Frank L. Baum"]' }] },
-        { results: [{ title: "Glinda of Oz", cover_url: "" }] },
+        { results: [{ title: "Glinda of Oz", cover_url: "" }, { title: "Dune", cover_url: "https://covers.openlibrary.org/b/id/1-M.jpg" }] },
+        { results: [{ title: "Rebecca", cover_url: "https://covers.openlibrary.org/b/id/2-M.jpg" }, { title: "Odd", cover_url: "http://x" }] },
       ],
     },
   };
   const s = await widgetStats(env, new Date("2026-12-24T15:00:00Z"));
   assert.deepEqual({ ...s, at: undefined }, {
-    books: 357, tbr: 12, oz: { have: 1, of: 14 }, newest: { title: "Glinda of Oz", cover_url: null },
+    books: 357, tbr: 12,
+    oz: { have: 1, of: 14, titles: ["The Road to Oz"], all: BAUM_OZ.map(([n]) => n) },
+    newest: { title: "Glinda of Oz", cover_url: null },
+    recent: [{ title: "Glinda of Oz", cover_url: null }, { title: "Dune", cover_url: "https://covers.openlibrary.org/b/id/1-M.jpg" }],
+    shelf_covers: [{ title: "Rebecca", cover_url: "https://covers.openlibrary.org/b/id/2-M.jpg" }, { title: "Odd", cover_url: null }],
     reading: 2, finished_this_year: 0, year: "2026", reading_titles: ["Rebecca", "Dune"], at: undefined,
   });
   assert.ok(seen[3].includes("'2026-01-01'") && seen[3].includes("'2027-01-01'"));
   assert.ok(seen[4].includes(`LIMIT ${READING_SHOWN}`));
-  assert.ok(seen[6].includes("source <> 'libib'"));
+  assert.ok(seen[6].includes("source <> 'libib'") && seen[6].includes(`LIMIT ${COVERS_SHOWN}`));
+  assert.ok(seen[7].includes("cover_url LIKE 'https://%'"));
   for (const sql of seen) assert.ok(sql.includes("deleted_at IS NULL"));
 });
 
 test("widgetStats gives no newest book when every book came from a Libib import", async () => {
-  const env = { DB: { prepare: (s) => s, batch: async () => [0, 0, 0, 0, 1, 1, 1].map((k) => ({ results: k ? [] : [{ n: 0 }] })) } };
+  const env = { DB: { prepare: (s) => s, batch: async () => [0, 0, 0, 0, 1, 1, 1, 1].map((k) => ({ results: k ? [] : [{ n: 0 }] })) } };
   const s = await widgetStats(env);
   assert.equal(s.newest, null);
-  assert.deepEqual(s.oz, { have: 0, of: 14 });
+  assert.equal(s.oz.have, 0);
+  assert.deepEqual(s.recent, []);
 });

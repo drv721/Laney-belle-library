@@ -223,6 +223,12 @@ Files: `public/setup.js`, `public/tour.js`, `public/update.js`, `src/setup.js`, 
 
 - Add the app to the Home Screen as above. Settings > Accessibility > Guided Access keeps the iPad in one app (triple-click the top button to start or end). Whether Guided Access works the same with a Home Screen web app isn't checked yet.
 
+## At a Glance (full-screen stats)
+
+`/glance` is her library's numbers at full iPad size: books, TBR, Baum's Oz books with the 14 as a shelf (the ones she has in blush), what she's reading once she marks books, and a row of covers. The covers are her newest additions once she adds books in the app, and until then eight covers from her shelves that change each day. It asks for fresh numbers every 10 minutes and whenever it comes back on screen. "Open the library" goes to the app.
+
+To give it its own Home Screen icon on the iPad: open the app's address with `/glance` on the end in Safari, sign in if asked, then Share, Add to Home Screen. It's named At a Glance.
+
 ## iPad widget
 
 A web app can't put a widget on the Home Screen, so the widget runs in the free Scriptable app (App Store). It shows books in the library, the TBR count, how many of L. Frank Baum's 14 Oz books she has (by title, not edition), and the newest book she added with its cover, in her navy and blush. Books from a Libib import never count as newest, since they all arrive at once. Once she marks books as being read, what she's reading and how many she's finished this year show under the tiles. A tap opens the library. Made for the large and extra large sizes.

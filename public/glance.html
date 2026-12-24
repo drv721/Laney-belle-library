@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#283D58">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="At a Glance">
+  <title>At a Glance</title>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="preload" href="/fonts/rubik-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/glance.css">
+</head>
+<body>
+  <main class="glance" id="glance" aria-live="polite">
+    <header class="g-head">
+      <div>
+        <p class="g-mark">Laney Belle</p>
+        <p class="g-sub">Library</p>
+      </div>
+      <p class="g-date" id="g-date"></p>
+    </header>
+
+    <section class="g-tiles" aria-label="Library counts">
+      <div class="g-tile"><span class="g-num" id="g-books">–</span><span class="g-label">Books</span></div>
+      <div class="g-tile"><span class="g-num" id="g-tbr">–</span><span class="g-label">To be read</span></div>
+      <div class="g-tile"><span class="g-num" id="g-oz">–</span><span class="g-label">Baum's Oz books</span></div>
+    </section>
+
+    <section class="g-block">
+      <h2 class="g-h">The Oz shelf</h2>
+      <ol class="g-oz" id="g-ozshelf"></ol>
+    </section>
+
+    <section class="g-block" id="g-reading-block" hidden>
+      <h2 class="g-h">Reading now</h2>
+      <p class="g-reading" id="g-reading"></p>
+    </section>
+
+    <section class="g-block">
+      <h2 class="g-h" id="g-covers-h">From her shelves</h2>
+      <ul class="g-covers" id="g-covers"></ul>
+    </section>
+
+    <footer class="g-foot">
+      <a class="g-open" href="/">Open the library</a>
+      <p class="g-note" id="g-note"></p>
+    </footer>
+  </main>
+  <script type="module" src="/glance.js"></script>
+</body>
+</html>
