@@ -489,6 +489,7 @@ function wire() {
     reloadSettings,
     openImport: () => openImport(state.settings, loadBooks),
     openAdd: adder.open,
+    sets,
     tour,
   });
   $("#setup-open").addEventListener("click", fromSettings(() => setup.openFromSettings()));
