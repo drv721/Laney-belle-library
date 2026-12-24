@@ -1,4 +1,6 @@
-// GET /api/widget: the few numbers the iPad Home Screen widget shows.
+// GET /api/widget: the few numbers the iPad Home Screen widget shows, and
+// the full-screen stats page (/glance) too, which also uses the Oz titles,
+// the newest additions and a few covers from her shelves.
 // Books in the library, the TBR count, how many of L. Frank Baum's 14 Oz
 // books are in the library, and the newest book she added. How many she's
 // reading and finished this year (on Chicago's calendar), with up to three
@@ -9,6 +11,15 @@ import { TBR } from "./tbr.js";
 
 const LIVE = "s.deleted_at IS NULL";
 export const READING_SHOWN = 3;
+export const COVERS_SHOWN = 8;
+
+// A number that changes once a day on Chicago's calendar, so the covers from
+// her shelves change daily but hold still all day.
+export function daySeed(now = new Date()) {
+  const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(now); // YYYY-MM-DD
+  const days = Math.floor(Date.parse(`${ymd}T00:00:00Z`) / 86400000);
+  return (days % 997) + 3;
+}
 
 // Baum's 14 Oz books, each with a pattern that also catches the spellings
 // in her Libib records (like "Til Tok of Oz" and "The Tin Woodsman of Oz").
@@ -53,7 +64,8 @@ export async function widgetStats(env, now = new Date()) {
   const year = yearIn("America/Chicago", now);
   const q = (sql) => env.DB.prepare(sql);
   const owned = `${LIVE} AND s.list_code <> '${TBR}'`;
-  const [library, tbr, reading, finished, titles, baum, newest] = await env.DB.batch([
+  const seed = daySeed(now);
+  const [library, tbr, reading, finished, titles, baum, newest, shelf] = await env.DB.batch([
     q(`SELECT COUNT(*) AS n FROM shelf_items s WHERE ${owned}`),
     q(`SELECT COUNT(*) AS n FROM shelf_items s WHERE ${LIVE} AND s.list_code = '${TBR}'`),
     q(`SELECT COUNT(*) AS n FROM shelf_items s WHERE ${owned} AND s.status_code = 'in_progress'`),
@@ -66,16 +78,22 @@ export async function widgetStats(env, now = new Date()) {
     // Books from a Libib import all arrive at once, so none of them is "newest".
     q(`SELECT b.title, b.cover_url FROM shelf_items s JOIN books b ON b.id = s.book_id
         WHERE ${owned} AND b.source <> 'libib'
-        ORDER BY s.created_at DESC LIMIT 1`),
+        ORDER BY s.created_at DESC LIMIT ${COVERS_SHOWN}`),
+    q(`SELECT b.title, b.cover_url FROM shelf_items s JOIN books b ON b.id = s.book_id
+        WHERE ${owned} AND b.cover_url LIKE 'https://%'
+        ORDER BY (s.rowid * ${seed}) % 1009 LIMIT ${COVERS_SHOWN}`),
   ]);
   const n = (r) => Number(r.results[0]?.n ?? 0);
   const oz = ozTitles(baum.results);
   const latest = newest.results[0];
+  const book = (r) => ({ title: r.title, cover_url: /^https:\/\//.test(r.cover_url || "") ? r.cover_url : null });
   return {
     books: n(library),
     tbr: n(tbr),
-    oz: { have: oz.length, of: BAUM_OZ.length },
-    newest: latest ? { title: latest.title, cover_url: latest.cover_url || null } : null,
+    oz: { have: oz.length, of: BAUM_OZ.length, titles: oz, all: BAUM_OZ.map(([name]) => name) },
+    newest: latest ? book(latest) : null,
+    recent: newest.results.map(book),
+    shelf_covers: shelf.results.map(book),
     reading: n(reading),
     finished_this_year: n(finished),
     year,
