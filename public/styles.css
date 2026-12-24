@@ -11,7 +11,7 @@
   --fill: rgba(40, 61, 88, 0.08);
   --seg-on: #FFFFFF;        /* the picked part of a segmented control */
   --bar: rgba(243, 243, 244, 0.85); /* frosted tab bar */
-  --text: #1F2A3A;
+  --text: #1D1D1D;          /* her site's text */
   --muted: #5B6675;
   --accent: #283D58;        /* her navy */
   --accent-text: #FFFFFF;
@@ -25,8 +25,9 @@
   --shadow: 0 8px 24px rgba(18, 26, 38, 0.18);
   --radius: 10px;
   --serif: ui-serif, "New York", Georgia, serif;
-  --display: "Lato", -apple-system, system-ui, "Helvetica Neue", sans-serif;
-  --body: "Raleway", -apple-system, system-ui, "Helvetica Neue", sans-serif;
+  --display: "Rubik", -apple-system, system-ui, "Helvetica Neue", sans-serif; /* her site's titles */
+  --body: "Lato", -apple-system, system-ui, "Helvetica Neue", sans-serif;    /* her site's text and labels */
+  --label: "Lato", -apple-system, system-ui, "Helvetica Neue", sans-serif;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -58,16 +59,15 @@
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 body {
   font: 17px/1.4 var(--body);
-  font-variant-numeric: lining-nums; /* Raleway's old-style figures look odd in counts */
   -webkit-font-smoothing: antialiased;
   padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 16px);
   max-width: 1100px;
   margin: 0 auto;
 }
 /* Apple's text sizes: Large Title 34/41 bold for each screen's name, body 17. */
-h1, .top > h2 { font-family: var(--display); font-size: 34px; line-height: 41px; font-weight: 700; margin: 0; letter-spacing: 0.01em; color: var(--accent-strong, var(--text)); }
-h2, h3 { font-family: var(--display); }
-h2 { margin: 0 0 12px; font-size: 22px; line-height: 28px; font-weight: 700; }
+h1, .top > h2 { font-family: var(--display); font-size: 34px; line-height: 41px; font-weight: 400; margin: 0; letter-spacing: 0.01em; color: var(--accent-strong, var(--text)); }
+h2, h3 { font-family: var(--display); font-weight: 400; } /* Rubik comes in 300 and 400 only, like her site */
+h2 { margin: 0 0 12px; font-size: 22px; line-height: 28px; font-weight: 400; }
 .muted { color: var(--muted); font-size: 15px; }
 
 /* Quieter buttons: filled gray by default, the accent only on the one main
@@ -77,7 +77,7 @@ button, .button {
   background: var(--fill); color: var(--text); cursor: pointer; text-decoration: none;
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
 }
-button.primary, .button.primary { background: var(--accent); color: var(--accent-text); font-family: var(--display); font-weight: 700; letter-spacing: 0.02em; }
+button.primary, .button.primary { background: var(--accent); color: var(--accent-text); font-family: var(--label); font-weight: 700; letter-spacing: 0.02em; }
 button.ghost, .button.ghost { background: transparent; color: var(--accent); }
 button:disabled { opacity: 0.45; cursor: default; }
 
@@ -530,7 +530,7 @@ body.tabs-on #tbr-close, body.tabs-on #cases-close { display: none; }
   position: sticky; top: env(safe-area-inset-top); z-index: 50; margin: 8px 0;
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   background: var(--blush); color: var(--blush-text); border-radius: 14px; padding: 8px 8px 8px 16px;
-  font-family: var(--display); font-weight: 700;
+  font-family: var(--label); font-weight: 700;
 }
 .update-bar span { flex: 1 1 12em; }
 .update-bar .primary { background: #283D58; color: #FFFFFF; }
@@ -543,7 +543,7 @@ body.tabs-on #tbr-close, body.tabs-on #cases-close { display: none; }
   border-bottom: 6px solid var(--blush);
 }
 .welcome-mark { font-family: var(--serif); font-style: italic; font-size: 34px; line-height: 1.1; }
-.welcome-sub { font-family: var(--display); font-weight: 700; letter-spacing: 0.28em; text-transform: uppercase; font-size: 13px; color: #FFD1DC; }
+.welcome-sub { font-family: var(--label); font-weight: 700; letter-spacing: 0.28em; text-transform: uppercase; font-size: 13px; color: #FFD1DC; }
 .welcome-body { padding: 20px 24px 24px; display: grid; gap: 8px; }
 .welcome-body p { margin: 0 0 8px; line-height: 1.5; }
 .welcome-actions { display: grid; gap: 8px; }
@@ -562,7 +562,7 @@ body.tabs-on #tbr-close, body.tabs-on #cases-close { display: none; }
   border-radius: 16px; padding: 16px 18px; box-shadow: var(--shadow); border-top: 5px solid var(--blush);
   transition: left 0.25s ease, top 0.25s ease;
 }
-.tour-bubble h3 { margin: 2px 0 6px; font-size: 20px; color: var(--accent-strong); }
+.tour-bubble h3 { margin: 2px 0 6px; font-size: 20px; font-weight: 400; color: var(--accent-strong); }
 .tour-bubble p { margin: 0 0 12px; line-height: 1.45; }
 .tour-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .tour-actions .ghost { margin-right: auto; }
@@ -573,7 +573,7 @@ body.tabs-on #tbr-close, body.tabs-on #cases-close { display: none; }
 .setup-top { padding: 16px 0 8px; }
 .setup-bar { height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; margin-bottom: 14px; }
 .setup-bar span { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.3s ease; }
-.setup-kicker { margin: 0; font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--slate); }
+.setup-kicker { margin: 0; font-family: var(--label); font-weight: 700; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--slate); }
 .setup-top h2 { font-size: 30px; line-height: 1.15; margin: 4px 0 0; color: var(--accent-strong); }
 #setup-body { display: grid; gap: 14px; line-height: 1.5; }
 #setup-body p { margin: 0; }
@@ -591,13 +591,13 @@ body.tabs-on #tbr-close, body.tabs-on #cases-close { display: none; }
   display: grid; gap: 4px; text-align: left; justify-content: stretch; border-radius: 14px; padding: 14px 16px;
   background: var(--card); border: 1px solid var(--line); color: var(--text);
 }
-.setup-choice strong { font-family: var(--display); font-size: 18px; color: var(--accent-strong); }
+.setup-choice strong { font-family: var(--display); font-weight: 400; font-size: 18px; color: var(--accent-strong); }
 .setup-choice[aria-pressed="true"] { border: 2px solid var(--accent); background: var(--accent-soft); }
 .setup-cards, .setup-rows, .slots, .unplaced, .setup-tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .setup-tips { padding-left: 1.2em; list-style: disc; gap: 6px; }
 .setup-steps { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
 .setup-other { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
-.setup-other summary { cursor: pointer; font-family: var(--display); font-weight: 700; }
+.setup-other summary { cursor: pointer; font-family: var(--label); font-weight: 700; }
 .setup-other ol { margin-top: 8px; }
 .setup-card, .setup-row { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 12px; }
 @media (min-width: 700px) { .setup-card { grid-template-columns: 220px 1fr; align-items: start; } }
@@ -621,7 +621,7 @@ body.tabs-on #tbr-close, body.tabs-on #cases-close { display: none; }
 .slot { border-radius: 12px; padding: 10px 12px; display: grid; gap: 6px; border: 1px solid var(--line); }
 .slot.matched { background: var(--bg); }
 .slot.placeholder { border: 2px dashed var(--slate); background: transparent; }
-.slot-label { font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: 0.04em; color: var(--slate); }
+.slot-label { font-family: var(--label); font-weight: 700; font-size: 13px; letter-spacing: 0.04em; color: var(--slate); }
 .slot-book, .slot-pick, .unplaced li { display: flex; gap: 10px; align-items: center; }
 .slot-book img, .slot-pick img, .unplaced img, .slot-cover { width: 36px; height: 54px; object-fit: cover; border-radius: 3px; flex: 0 0 36px; background: var(--fill); }
 .slot-book .title, .slot-pick .title, .unplaced .title { display: block; }
