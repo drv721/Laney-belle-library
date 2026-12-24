@@ -223,9 +223,17 @@ Files: `public/setup.js`, `public/tour.js`, `public/update.js`, `src/setup.js`, 
 
 - Add the app to the Home Screen as above. Settings > Accessibility > Guided Access keeps the iPad in one app (triple-click the top button to start or end). Whether Guided Access works the same with a Home Screen web app isn't checked yet.
 
+## Collections
+
+Collections are series she's collecting (Collections tab). Each is the complete list of a series' books in order, shown as a shelf: the books she has in blush, the rest outlined. A tap on one she has opens its page; a tap on one she doesn't asks whether to put it on her TBR.
+
+To start one she types a series name or an author and taps Draft the list for me. The shelf reader's model (the same OpenRouter or Anthropic key) drafts the full list, she checks and edits it, then saves. Under the shelves, Series in your library offers authors with three or more of her books; a tap drafts that author's series. Her Oz shelf is the first Collection. Matching uses the shelf-photo matcher: with an author, only that author's books count and spelling slips like "Til Tok of Oz" still match.
+
+At a Glance shows every Collection as a shelf. The Collection field from the Libib import (hidden while there's only one) is now labeled Library, so the two names don't clash.
+
 ## At a Glance (full-screen stats)
 
-`/glance` is her library's numbers at full iPad size: books, TBR, Baum's Oz books with the 14 as a shelf (the ones she has in blush), what she's reading once she marks books, and a row of covers. The covers are her newest additions once she adds books in the app, and until then eight covers from her shelves that change each day. It asks for fresh numbers every 10 minutes and whenever it comes back on screen. "Open the library" goes to the app.
+`/glance` is her library's numbers at full iPad size: books, TBR, Baum's Oz books with the 14 as a shelf (the ones she has in blush), what she's reading once she marks books, and a row of covers. The covers are her newest additions once she adds books in the app, and until then eight covers from her shelves that change each day. It asks for fresh numbers every 10 minutes and whenever it comes back on screen. The title, an "Open the library" button and the date stay at the top while she scrolls; the button goes to the app.
 
 To give it its own Home Screen icon on the iPad: open the app's address with `/glance` on the end in Safari, sign in if asked, then Share, Add to Home Screen. It's named At a Glance.
 

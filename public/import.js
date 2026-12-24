@@ -195,7 +195,7 @@ function render() {
         <label>Goes on this list
           <select data-list="${fi}">${lists.map((l) => `<option value="${esc(l.code)}" ${l.code === f.listCode ? "selected" : ""}>${esc(l.label)}</option>`).join("")}</select>
         </label>
-        <label>Collection <input data-collection="${fi}" value="${esc(f.collectionName)}" autocomplete="off"></label>
+        <label>Library <input data-collection="${fi}" value="${esc(f.collectionName)}" autocomplete="off"></label>
       </div>
       ${f.unknownHeaders.length ? `<p class="flag">Columns this app doesn't use yet, kept with each book's original row: ${esc(f.unknownHeaders.join(", "))}</p>` : ""}
       <ul class="books list import-rows">${f.rows.map((r) => rowHtml(fi, r)).join("")}</ul>

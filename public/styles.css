@@ -642,3 +642,27 @@ body.tabs-on #tbr-close, body.tabs-on #cases-close { display: none; }
   background: transparent; border: 2px dashed rgba(255, 209, 220, 0.75); color: #FFD1DC; cursor: default;
   height: 86%; flex-basis: 26px; width: 26px;
 }
+
+/* Collections: each series as a shelf, the books she has in blush */
+.set { background: var(--card); border-radius: 16px; padding: 14px 16px 12px; margin: 0 0 14px; box-shadow: 0 1px 0 var(--line); }
+.set-head { display: flex; align-items: baseline; gap: 10px; }
+.set-head h3 { margin: 0; font-size: 20px; color: var(--accent-strong); flex: 1 1 auto; }
+.set-count { font-family: var(--label); font-weight: 700; font-size: 13px; letter-spacing: 0.08em; color: var(--slate); white-space: nowrap; }
+.set-author { margin: 2px 0 8px; font-size: 14px; }
+.set-shelf { list-style: none; margin: 8px 0 0; padding: 0 0 4px; display: flex; flex-wrap: wrap; gap: 5px; align-items: flex-end; border-bottom: 5px solid var(--blush); }
+.set-spine button {
+  width: 34px; height: 132px; padding: 0; border-radius: 5px 5px 2px 2px; border: 1.5px dashed var(--line);
+  background: transparent; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer;
+}
+.set-spine:nth-child(3n+1) button { height: 142px; }
+.set-spine:nth-child(4n+2) button { height: 122px; }
+.set-spine button span {
+  writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  max-height: 94%; font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--muted);
+}
+.set-spine.have button { background: var(--blush); border: 0; }
+.set-spine.have button span { color: var(--blush-text); }
+#sets-new { margin: 6px 0 18px; }
+.sets-suggest-h { margin: 10px 0 4px; }
+.sets-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+#set-titles { width: 100%; font: inherit; }

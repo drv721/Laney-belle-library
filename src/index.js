@@ -14,6 +14,7 @@ import { KINDS, listStatement, createSection, renameSection, setSectionDeleted, 
 import { cleanTags, setTagStatements, bulkTag } from "./tags.js";
 import { libraryStats } from "./stats.js";
 import { widgetStats } from "./widget.js";
+import { listSets, cleanSet, createSet, updateSet, removeSet, suggestions, draftSet } from "./sets.js";
 import { setSpots } from "./shelf.js";
 import { addPictures, getPicture } from "./pictures.js";
 import { getSetupState, saveSetupState, savePhoto, getPhoto, listRows, saveRow, readRow, unplacedBooks, readerOn } from "./setup.js";
@@ -392,7 +393,12 @@ async function handleApi(request, env) {
   // The widget's few counts, for the signed-in app or the iPad widget's token.
   if (url.pathname === "/api/widget" && request.method === "GET") {
     const who = await whoIsThis(request, env);
-    if ((who && isAllowed(who, env)) || (await isWidgetToken(request, env))) return json(await widgetStats(env));
+    if ((who && isAllowed(who, env)) || (await isWidgetToken(request, env))) {
+      // At a Glance asks for ?sets=1 to get her Collections too; the widget doesn't.
+      const stats = await widgetStats(env);
+      if (url.searchParams.get("sets") === "1") stats.sets = await listSets(env);
+      return json(stats);
+    }
     return fail(401, "Not signed in.");
   }
 
@@ -500,6 +506,28 @@ async function handleApi(request, env) {
   // The running version, so an open app can tell a new one was deployed.
   if (path === "/api/version" && method === "GET") {
     return json({ id: env.CF_VERSION_METADATA?.id ?? "local", at: env.CF_VERSION_METADATA?.timestamp ?? null });
+  }
+
+  // Collections (src/sets.js): series she's collecting, matched against her library.
+  if (path === "/api/sets" && method === "GET") return json(await listSets(env));
+  if (path === "/api/sets/suggestions" && method === "GET") return json(await suggestions(env));
+  if (path === "/api/sets/draft" && method === "POST") {
+    const r = await draftSet(env, body);
+    return r.error ? fail(502, r.error) : json(r);
+  }
+  if (path === "/api/sets" && method === "POST") {
+    const c = cleanSet(body);
+    if (c.error) return fail(400, c.error);
+    return json({ id: await createSet(env, email, c.set) }, 201);
+  }
+  m = path.match(/^\/api\/sets\/([A-Za-z0-9-]{1,60})$/);
+  if (m && method === "PUT") {
+    const c = cleanSet(body);
+    if (c.error) return fail(400, c.error);
+    return (await updateSet(env, email, m[1], c.set)) ? json({ ok: true }) : fail(404, "That Collection isn't there any more.");
+  }
+  if (m && method === "DELETE") {
+    return (await removeSet(env, email, m[1])) ? json({ ok: true }) : fail(404, "That Collection isn't there any more.");
   }
 
   // First-time setup (src/setup.js): where each person is in the walkthrough,

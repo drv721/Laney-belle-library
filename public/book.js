@@ -123,7 +123,7 @@ function render() {
       <label>List <select name="list_code">${options(s.lists, "code", "label", it.list_code)}</select></label>
     </div>
     <div class="pair">
-      <label>Collection <select name="collection_id">${options(s.collections, "id", "name", it.collection_id)}</select></label>
+      <label>Library <select name="collection_id">${options(s.collections, "id", "name", it.collection_id)}</select></label>
       <label>Subcategory <select name="subcategory_id">${noneOptions(subsFor(s, it.collection_id), it.subcategory_id)}</select></label>
     </div>
     <div class="pair">

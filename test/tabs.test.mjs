@@ -8,6 +8,7 @@ test("library screen lights Library", () => {
 
 test("TBR, Bookcases and Stats light their own tab", () => {
   assert.equal(tabState({ tbr: true }).active, "tbr");
+  assert.equal(tabState({ sets: true }).active, "sets");
   assert.equal(tabState({ cases: true }).active, "cases");
   assert.equal(tabState({ stats: true }).active, "stats");
 });

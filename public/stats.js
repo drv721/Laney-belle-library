@@ -76,7 +76,7 @@ export function statsHtml(s, now = new Date()) {
     ${lines.map((l) => `<p class="muted stats-line">${esc(l)}</p>`).join("")}
     ${groupHtml("Status", groupRows(s.statuses), "status", s.books)}
     ${groupHtml("List", groupRows(s.lists), "list", s.books)}
-    ${several ? groupHtml("Collection", groupRows(s.collections), "collection", s.books) : ""}
+    ${several ? groupHtml("Library", groupRows(s.collections), "collection", s.books) : ""}
     ${groupHtml("Location", groupRows(s.locations, { keepEmpty: true }), "location", s.books)}
     ${groupHtml("Subcategory", groupRows(s.subcategories, { keepEmpty: true, nameOf: (i) => (several ? `${i.name} (${colName(i.collection_id)})` : i.name) }), "subcategory", s.books)}
     ${groupHtml("Most used tags", groupRows(s.tags), "tag", 0)}
