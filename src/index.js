@@ -15,6 +15,7 @@ import { cleanTags, setTagStatements, bulkTag } from "./tags.js";
 import { libraryStats } from "./stats.js";
 import { setSpots } from "./shelf.js";
 import { addPictures, getPicture } from "./pictures.js";
+import { getSetupState, saveSetupState, savePhoto, getPhoto, listRows, saveRow, readRow, unplacedBooks, readerOn } from "./setup.js";
 import {
   fieldsStatement, createField, renameField, setFieldDeleted, customValueStatements,
   statusesStatement, createStatus, renameStatus, setStatusDeleted, statusIsLive,
@@ -472,6 +473,38 @@ async function handleApi(request, env) {
   }
   m = path.match(/^\/api\/pictures\/(spine|cover)\/([A-Za-z0-9-]{1,40})\.jpg$/);
   if (m && method === "GET") return getPicture(env, m[1], m[2]);
+
+  // The running version, so an open app can tell a new one was deployed.
+  if (path === "/api/version" && method === "GET") {
+    return json({ id: env.CF_VERSION_METADATA?.id ?? "local", at: env.CF_VERSION_METADATA?.timestamp ?? null });
+  }
+
+  // First-time setup (src/setup.js): where each person is in the walkthrough,
+  // bookcase and row photos, row names, and reading a row photo for its books.
+  if (path === "/api/setup" && method === "GET") {
+    return json({ state: await getSetupState(env, email), reader: readerOn(env) });
+  }
+  if (path === "/api/setup" && method === "PUT") {
+    const r = await saveSetupState(env, email, body);
+    return json(r.data, r.status);
+  }
+  if (path === "/api/setup/photo" && method === "POST") {
+    const r = await savePhoto(env, email, body, logChange);
+    return json(r.data, r.status);
+  }
+  m = path.match(/^\/api\/pictures\/(case|row)\/([A-Za-z0-9-]{1,90})\.jpg$/);
+  if (m && method === "GET") return getPhoto(env, m[1], m[2]);
+  if (path === "/api/setup/rows" && method === "GET") return json(await listRows(env));
+  if (path === "/api/setup/unplaced" && method === "GET") return json(await unplacedBooks(env));
+  m = path.match(/^\/api\/setup\/rows\/([A-Za-z0-9-]{1,40})\/(\d{1,2})(\/read)?$/);
+  if (m) {
+    const [, loc, rowText, read] = m;
+    const row = Number(rowText);
+    let r = null;
+    if (!read && method === "PUT") r = await saveRow(env, email, loc, row, body, logChange);
+    else if (read && method === "POST") r = await readRow(env, email, loc, row);
+    if (r) return json(r.data, r.status);
+  }
 
   if (path === "/api/books" && method === "GET") return json(await listItems(env, url));
   if (path === "/api/books" && method === "POST") return addBook(env, email, body);

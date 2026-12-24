@@ -180,6 +180,48 @@ npx wrangler deploy
 
 No database change, so no migration. Pull, then `npx wrangler deploy`.
 
+## First-time setup (welcome, tour, setup)
+
+- The first time she opens the app, a welcome offers **Take the tour**, **Skip the tour, start setup** or **Not now**. Not now asks again the next time the app opens. The welcome stops once setup is finished. It never shows on a device that's the Library hub.
+- **The tour** lights up each part of the app with a few words (search, statuses, covers or list, a book's page, Add, TBR, Bookcases, Settings). It only shows; nothing she taps changes the library. Phone and iPad point at their own buttons. Settings > Take the tour runs it again.
+- **Setup**, one step at a time, with **Save and finish later** on every step:
+  1. Libib: use the books already imported, bring in a newer Libib file (the usual import, duplicates flagged), or skip.
+  2. Bookcases: name, room, how many rows (or shelves or cubbies), glass doors, a photo of each, add or remove one (only an empty one can be removed).
+  3. Shelves: a photo of each row, an optional name for it (like Top shelf), then **Read this shelf**. Claude reads the spines left to right and each one is matched to her books (title words, with the author's last name to break ties; a copy already in that bookcase first; each book used once). A spine it can't match waits as a placeholder, labeled like "BILLY 2 · Row 3 · Book 4", with **Find it** (Open Library), **Add as typed** and **It's already in my library**. **Add the N waiting** adds all readable ones at once. **Save this row** sets every matched book's spot. Placeholders also show on Bookcases as dashed spines.
+  4. Books not on a shelf: library books on none of the photos. Place one in a bookcase and row, remove it (to Recently removed), or leave it.
+  5. TBR: what it's for, and Add to TBR.
+  6. Install: steps for the device she's on (iPhone, iPad, Mac Safari, Chrome, Edge), and the others folded underneath.
+- Where she is in setup is kept on the server per email (table `app_state`), so it picks up on any device, and Daniel testing doesn't move her place. Settings > Set up my library opens it again any time.
+- **Updates**: the app checks which version is running (`/api/version`, from the Worker's version metadata) when it opens, when she comes back to it, and every 30 minutes. After a deploy, a bar says a new version is ready, with **Restart**.
+- Colors and type follow laneybelleinc.com: navy #283D58, slate blue, grays and blush #FFD1DC; Lato for headings and buttons, Raleway for text, served from the app (`public/fonts`, SIL Open Font License). In dark mode the accent is blush on navy.
+
+### Reading shelf photos (optional)
+
+Reading spines needs an Anthropic API key, saved as a Worker secret. Without it, each row offers Shelf scan instead and everything else works.
+
+1. Make a key in the Claude Console (platform.claude.com, API keys). A Claude Pro or Max subscription can't be used for this; Anthropic only allows subscription sign-in in its own apps.
+2. `cd ~/Code/Laney-belle-library && npx wrangler secret put ANTHROPIC_API_KEY` and paste the key.
+
+Each row photo is one request to `claude-opus-5-6` (medium effort, with Anthropic's default fallback if it declines). Photos are sent at up to 2576 px on the long edge. Cost per photo isn't measured yet; the Console's usage page shows it after the first few.
+
+### Deploy
+
+This adds a database migration (bookcase photos, row photos and names, setup progress), a new package (the Anthropic SDK) and the version binding. In this order:
+
+```
+cd ~/Code/Laney-belle-library && git pull
+npm install
+npx wrangler d1 migrations apply melanie-library --remote
+npx wrangler deploy
+```
+
+Files: `public/setup.js`, `public/tour.js`, `public/update.js`, `src/setup.js`, `src/spinematch.js`, `migrations/0007_setup.sql`, placeholders in `public/cases.js`. Tests: `test/setup.test.mjs`.
+
+### iPad as her library screen
+
+- Add the app to the Home Screen as above. Settings > Accessibility > Guided Access keeps the iPad in one app (triple-click the top button to start or end). Whether Guided Access works the same with a Home Screen web app isn't checked yet.
+- A Home Screen widget can't come from a web app. The working option is the free Scriptable app, which can show a large or extra-large widget from a small script and a Cloudflare Access service token. That adds a second app to the iPad, so it isn't built yet.
+
 ## Rules for every change
 
 1. Structure changes only through a new numbered file in `migrations/`. Never edit a migration that has already run.

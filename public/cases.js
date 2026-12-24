@@ -46,6 +46,19 @@ export function layoutPlace(place, books, rowCount) {
   return { rows, loose };
 }
 
+// A row's books with the placeholders from setup in their spots: the books a
+// shelf photo showed that aren't in the library yet. slots come from the
+// photo (pos, title, item_id); a slot with no item_id is a placeholder.
+// A book already in that spot wins over a placeholder.
+export function withPlaceholders(row, slots) {
+  if (!Array.isArray(slots) || !slots.length) return row;
+  const taken = new Set(row.map((b) => b.shelf_pos).filter((n) => n != null));
+  const holes = slots
+    .filter((x) => !x.item_id && !taken.has(x.pos))
+    .map((x) => ({ placeholder: true, shelf_pos: x.pos, title: x.title || "" }));
+  return [...row, ...holes].sort((a, b) => (a.shelf_pos ?? 1e9) - (b.shelf_pos ?? 1e9));
+}
+
 // Places grouped by room, in her order. Places with no room come last.
 export function byRoom(places) {
   const groups = new Map();
@@ -70,7 +83,7 @@ export function countLine(place, layout, word) {
 // ---------- the screen ----------
 
 let api, getSettings, openBook;
-const view = { place: "", library: [], highlight: "", doorsOpen: false, back: null };
+const view = { place: "", library: [], rows: [], highlight: "", doorsOpen: false, back: null };
 
 // In the picker's order: by room, then her order within a room.
 const places = () => byRoom(getSettings().locations).flatMap((g) => g.places);
@@ -102,6 +115,12 @@ export function spineSize(book) {
   return { color: look.color, height, width, picture: true };
 }
 
+function holeHtml(p, rowNo, h) {
+  const label = `${p.name} · ${rowWord(p)} ${rowNo} · Book ${h.shelf_pos}`;
+  const read = h.title ? `, reads as ${h.title}` : "";
+  return `<span class="spine hole" role="img" aria-label="${esc(`${label}: not in your library yet${read}`)}" title="${esc(label)}"><span>${esc(h.title || "?")}</span></span>`;
+}
+
 function spineHtml(b, word) {
   const look = spineSize(b);
   const where = `${word} ${b.shelf_row}, spot ${b.shelf_pos ?? "?"}`;
@@ -130,7 +149,11 @@ function render() {
         ${layout.rows.map((row, i) => `
           <div class="case-row" role="group" aria-label="${esc(word)} ${i + 1}${i === 0 ? " (top)" : ""}, ${row.length} ${row.length === 1 ? "book" : "books"}">
             <span class="row-tag" aria-hidden="true">${i + 1}</span>
-            ${row.length ? row.map((b) => spineHtml(b, word)).join("") : `<span class="row-empty muted">Nothing here yet</span>`}
+            ${(() => {
+              const slots = view.rows.find((r) => r.location_id === p.id && r.row_no === i + 1)?.slots;
+              const all = withPlaceholders(row, slots);
+              return all.length ? all.map((b) => (b.placeholder ? holeHtml(p, i + 1, b) : spineHtml(b, word))).join("") : `<span class="row-empty muted">Nothing here yet</span>`;
+            })()}
           </div>`).join("")}
       </div>
       ${glass ? `<button type="button" class="door left" data-doors aria-label="Open the doors"></button><button type="button" class="door right" data-doors aria-label="Open the doors" tabindex="-1"></button>` : ""}
@@ -159,7 +182,11 @@ function show({ animate = true } = {}) {
 }
 
 async function loadLibrary() {
-  view.library = await api("/api/books?sort=location");
+  // The placeholders from setup's shelf photos come too; without them (before
+  // setup, or before its migration ran) the case shows only her books.
+  const [books, rows] = await Promise.all([api("/api/books?sort=location"), api("/api/setup/rows").catch(() => [])]);
+  view.library = books;
+  view.rows = Array.isArray(rows) ? rows : [];
 }
 
 // Opens the bookcases. With a book, opens that book's place and points to it.
