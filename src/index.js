@@ -13,6 +13,7 @@ import { searchClause } from "./search.js";
 import { KINDS, listStatement, createSection, renameSection, setSectionDeleted, checkSections, bulkSet } from "./sections.js";
 import { cleanTags, setTagStatements, bulkTag } from "./tags.js";
 import { libraryStats } from "./stats.js";
+import { widgetStats } from "./widget.js";
 import { setSpots } from "./shelf.js";
 import { addPictures, getPicture } from "./pictures.js";
 import { getSetupState, saveSetupState, savePhoto, getPhoto, listRows, saveRow, readRow, unplacedBooks, readerOn } from "./setup.js";
@@ -34,11 +35,8 @@ const newId = () => crypto.randomUUID();
 // then checks the email is one of the two allowed.
 
 let jwks;
-async function whoIsThis(request, env) {
-  const host = new URL(request.url).hostname;
-  const isLocal = host === "localhost" || host === "127.0.0.1";
-  if (env.AUTH_MODE === "dev" && isLocal) return env.DEV_EMAIL || "dev@localhost";
-
+// Access's signed token, checked. Null when it's missing or doesn't verify.
+async function accessPayload(request, env) {
   const token = request.headers.get("cf-access-jwt-assertion");
   if (!token || !env.POLICY_AUD || !env.TEAM_DOMAIN) return null;
   try {
@@ -47,10 +45,28 @@ async function whoIsThis(request, env) {
       issuer: env.TEAM_DOMAIN,
       audience: env.POLICY_AUD,
     });
-    return typeof payload.email === "string" ? payload.email.toLowerCase() : null;
+    return payload;
   } catch {
     return null;
   }
+}
+
+async function whoIsThis(request, env) {
+  const host = new URL(request.url).hostname;
+  const isLocal = host === "localhost" || host === "127.0.0.1";
+  if (env.AUTH_MODE === "dev" && isLocal) return env.DEV_EMAIL || "dev@localhost";
+  const payload = await accessPayload(request, env);
+  return typeof payload?.email === "string" ? payload.email.toLowerCase() : null;
+}
+
+// The iPad widget signs in with an Access service token, not an email. Its
+// token carries the token's Client ID as common_name (Cloudflare's docs:
+// Application Token, service token authentication). Only /api/widget takes it,
+// and only the one Client ID saved as WIDGET_CLIENT_ID.
+async function isWidgetToken(request, env) {
+  if (!env.WIDGET_CLIENT_ID) return false;
+  const payload = await accessPayload(request, env);
+  return Boolean(payload && !payload.email && payload.common_name === env.WIDGET_CLIENT_ID);
 }
 
 function isAllowed(email, env) {
@@ -373,6 +389,13 @@ async function exportCsv(env) {
 // ---------- router ----------
 async function handleApi(request, env) {
   const url = new URL(request.url);
+  // The widget's few counts, for the signed-in app or the iPad widget's token.
+  if (url.pathname === "/api/widget" && request.method === "GET") {
+    const who = await whoIsThis(request, env);
+    if ((who && isAllowed(who, env)) || (await isWidgetToken(request, env))) return json(await widgetStats(env));
+    return fail(401, "Not signed in.");
+  }
+
   const email = await whoIsThis(request, env);
   if (!email) return fail(401, "Not signed in.");
   if (!isAllowed(email, env)) return fail(403, "This account isn't on the list.");

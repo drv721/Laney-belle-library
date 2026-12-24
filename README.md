@@ -222,7 +222,24 @@ Files: `public/setup.js`, `public/tour.js`, `public/update.js`, `src/setup.js`, 
 ### iPad as her library screen
 
 - Add the app to the Home Screen as above. Settings > Accessibility > Guided Access keeps the iPad in one app (triple-click the top button to start or end). Whether Guided Access works the same with a Home Screen web app isn't checked yet.
-- A Home Screen widget can't come from a web app. The working option is the free Scriptable app, which can show a large or extra-large widget from a small script and a Cloudflare Access service token. That adds a second app to the iPad, so it isn't built yet.
+
+## iPad widget
+
+A web app can't put a widget on the Home Screen, so the widget runs in the free Scriptable app (App Store). It shows books in the library, the TBR count, reading now, finished this year, and up to three titles she's reading, in her navy and blush. A tap opens the library. Made for the large and extra large sizes.
+
+It reads `GET /api/widget`. The widget signs in with a Cloudflare Access service token instead of an email, and the Worker accepts that token on `/api/widget` only, and only the Client ID saved as `WIDGET_CLIENT_ID`. Every other request still needs one of the two emails.
+
+Set it up once (Daniel, on the Mac, then the iPad):
+
+1. Cloudflare Zero Trust: Access controls > Service credentials > Service tokens > Create service token. Name it "iPad widget". Copy the Client ID and Client Secret; the secret is shown only once.
+2. Access controls > Applications > "melanie-library - Cloudflare Workers" > Policies > Add a policy: name "iPad widget", action **Service Auth**, Include > Service Token > iPad widget. Save it on the app. (Without Service Auth, Access sends the widget to the sign-in page.)
+3. `cd ~/Code/Laney-belle-library && git pull && npx wrangler secret put WIDGET_CLIENT_ID` (paste the Client ID), then `npx wrangler deploy`.
+4. iPad: install Scriptable. Get `scripts/ipad-widget.js` onto the iPad (for example AirDrop the file, or paste it into a Note from the Mac), make a new script named "Laney Belle Library", paste the whole file in, and tap Run. It asks for the Client ID and Client Secret and keeps them in the iPad's keychain.
+5. Home Screen: touch and hold, Edit > Add Widget > Scriptable > the extra large size > Add Widget. Touch and hold the new widget > Edit Widget > Script: Laney Belle Library.
+
+iPadOS decides when widgets refresh; the script asks for every 30 minutes at the soonest. If the library can't be reached, it shows the last numbers it had.
+
+Files: `src/widget.js`, `scripts/ipad-widget.js`, the sign-in check in `src/index.js`. Tests: `test/widget.test.mjs`.
 
 ## Rules for every change
 
