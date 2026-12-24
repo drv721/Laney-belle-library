@@ -15,6 +15,7 @@ import { openCases, wireCases } from "./cases.js";
 import { wireTbr } from "./tbr.js";
 import { wirePictures } from "./pictures.js";
 import { wireStats } from "./stats.js";
+import { wireSets } from "./sets.js";
 import { wireTabs } from "./tabs.js";
 import { wireChooseCovers } from "./choosecovers.js";
 import { wireTour } from "./tour.js";
@@ -468,6 +469,14 @@ function wire() {
   const stats = wireStats({ api, onFilter: showFiltered });
   $("#stats-open").addEventListener("click", fromSettings(() => stats.open()));
   $("#tab-stats").addEventListener("click", () => { goLibrary(); stats.open(); });
+  // Collections: series she's collecting, as shelves.
+  const sets = wireSets({
+    api,
+    toast,
+    openBook: async (id) => openBook(await api(`/api/books/${id}`), state.settings),
+    onChange: () => { if (tbr.on) tbr.refresh(); },
+  });
+  $("#tab-sets").addEventListener("click", () => { goLibrary(); sets.open(); });
   wireTabs({ inHub: () => hub.on });
   $("#hub-open").addEventListener("click", fromSettings(() => { savePref("hub", "1"); showLibrary(false); hub.enter(); }));
 
@@ -513,6 +522,7 @@ function goLibrary() {
   $("#tbr-view").hidden = true;
   $("#cases-view").hidden = true;
   $("#stats-view").hidden = true;
+  $("#sets-view").hidden = true;
   $("#main-top").hidden = false;
   $("#library-view").hidden = false;
 }

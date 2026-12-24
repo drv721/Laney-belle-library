@@ -1,6 +1,7 @@
 // At a Glance (/glance): her library's numbers at full iPad size, for a
 // Home Screen icon of its own. The same counts as the Home Screen widget, plus
-// the Oz shelf and a row of covers. It asks for fresh numbers every 10 minutes.
+// a shelf for each of her Collections and a row of covers. It asks for fresh
+// numbers every 10 minutes.
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -15,22 +16,27 @@ export function coverRow(data) {
   return { heading: "From your shelves", books: (data.shelf_covers || []).filter((b) => b.title) };
 }
 
-// The 14 Oz books in order, each marked as on her shelf or still to find.
-export function ozShelf(oz) {
-  const have = new Set(oz?.titles || []);
-  return (oz?.all || []).map((title) => ({ title, have: have.has(title) }));
-}
-
 // "The" comes off a spine so the short name fits.
-export const spineName = (title) => title.replace(/^The /, "").replace(/ of Oz$| in Oz$/, "");
+export const spineName = (title) => String(title).replace(/^(The|A|An) /, "");
+
+// One Collection as a shelf: its name, how many she has, and its spines.
+export function setShelfHtml(set) {
+  const spines = (set.books || []).map((b) =>
+    `<li class="g-spine${b.have ? " have" : ""}" title="${esc(b.title)}"><span>${esc(spineName(b.title))}</span></li>`).join("");
+  return `<div class="g-set">
+    <p class="g-set-head"><span class="g-set-name">${esc(set.name)}</span><span class="g-set-count">${n(set.have)} of ${n(set.of)}</span></p>
+    <ol class="g-oz">${spines}</ol>
+  </div>`;
+}
 
 function render(data) {
   $("g-books").textContent = n(data.books);
   $("g-tbr").textContent = n(data.tbr);
   $("g-oz").textContent = `${n(data.oz?.have)} of ${n(data.oz?.of ?? 14)}`;
 
-  $("g-ozshelf").innerHTML = ozShelf(data.oz).map((b) =>
-    `<li class="g-spine${b.have ? " have" : ""}" title="${esc(b.title)}"><span>${esc(spineName(b.title))}</span></li>`).join("");
+  const sets = data.sets || [];
+  $("g-sets").innerHTML = sets.length ? sets.map(setShelfHtml).join("")
+    : `<p class="g-empty">Start a Collection in the library app, under Collections.</p>`;
 
   const reading = data.reading_titles || [];
   $("g-reading-block").hidden = !reading.length;
@@ -53,7 +59,7 @@ function showDate() {
 async function load() {
   showDate();
   try {
-    const r = await fetch("/api/widget", { headers: { accept: "application/json" }, cache: "no-store" });
+    const r = await fetch("/api/widget?sets=1", { headers: { accept: "application/json" }, cache: "no-store" });
     if (!r.ok) throw new Error(String(r.status));
     render(await r.json());
   } catch {
