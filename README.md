@@ -225,7 +225,7 @@ Files: `public/setup.js`, `public/tour.js`, `public/update.js`, `src/setup.js`, 
 
 ## At a Glance (full-screen stats)
 
-`/glance` is her library's numbers at full iPad size: books, TBR, Baum's Oz books with the 14 as a shelf (the ones she has in blush), what she's reading once she marks books, and a row of covers. The covers are her newest additions once she adds books in the app, and until then eight covers from her shelves that change each day. It asks for fresh numbers every 10 minutes and whenever it comes back on screen. "Open the library" goes to the app.
+`/glance` is her library's numbers at full iPad size: books, TBR, Baum's Oz books with the 14 as a shelf (the ones she has in blush), what she's reading once she marks books, and a row of covers. The covers are her newest additions once she adds books in the app, and until then eight covers from her shelves that change each day. It asks for fresh numbers every 10 minutes and whenever it comes back on screen. The title, an "Open the library" button and the date stay at the top while she scrolls; the button goes to the app.
 
 To give it its own Home Screen icon on the iPad: open the app's address with `/glance` on the end in Safari, sign in if asked, then Share, Add to Home Screen. It's named At a Glance.
 
