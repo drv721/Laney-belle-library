@@ -177,3 +177,42 @@ test("withPlaceholders puts setup's waiting books in their spots on the case", (
   assert.equal(withPlaceholders([{ id: "z", shelf_pos: 2 }], slots).filter((b) => b.placeholder).length, 1);
   assert.equal(withPlaceholders(row, null), row);
 });
+
+test("shelf reader: OpenRouter key sends Anthropic's message format to OpenRouter with a bearer token", async () => {
+  const { readSpines, readerFor, OPENROUTER_MODEL } = await import("../src/setup.js");
+  assert.equal(readerFor({}), null);
+  assert.equal(readerFor({ OPENROUTER_API_KEY: "or" }).via, "openrouter");
+  assert.equal(readerFor({ OPENROUTER_API_KEY: "or", ANTHROPIC_API_KEY: "an" }).via, "anthropic");
+  const real = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (url, init) => {
+    const headers = new Headers(init.headers);
+    seen.push({ url: String(url), auth: headers.get("authorization"), xkey: headers.get("x-api-key"), body: JSON.parse(init.body) });
+    return new Response(JSON.stringify({
+      id: "msg_1", type: "message", role: "assistant", model: "x", stop_reason: "end_turn", stop_sequence: null,
+      content: [{ type: "text", text: JSON.stringify({ books: [{ title: "Dracula", author: "Bram Stoker" }] }) }],
+      usage: { input_tokens: 1, output_tokens: 1 },
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3, 0xff, 0xd9]);
+    const books = await readSpines({ OPENROUTER_API_KEY: "or-key" }, jpeg);
+    assert.deepEqual(books, [{ title: "Dracula", author: "Bram Stoker" }]);
+    const r = seen[0];
+    assert.equal(r.url, "https://openrouter.ai/api/v1/messages");
+    assert.equal(r.auth, "Bearer or-key");
+    assert.equal(r.xkey, null);
+    assert.ok(!String(r.url).includes("anthropic.com"));
+    assert.equal(r.body.model, OPENROUTER_MODEL);
+    assert.equal(r.body.output_config.format.type, "json_schema");
+    assert.equal(r.body.fallbacks, undefined);
+    assert.equal(r.body.messages[0].content[0].source.media_type, "image/jpeg");
+    // An Anthropic key goes to Anthropic, with the fallback.
+    await readSpines({ ANTHROPIC_API_KEY: "an-key" }, jpeg);
+    assert.match(seen[1].url, /^https:\/\/api\.anthropic\.com\/v1\/messages/);
+    assert.ok(seen[1].xkey === "an-key" || seen[1].auth === "Bearer an-key"); // SDK 1.x sends the key as a bearer token
+    assert.equal(seen[1].body.fallbacks, "default");
+  } finally {
+    globalThis.fetch = real;
+  }
+});
