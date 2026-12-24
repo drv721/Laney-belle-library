@@ -12,7 +12,7 @@ const REFRESH_MS = 10 * 60 * 1000;
 export function coverRow(data) {
   const recent = (data.recent || []).filter((b) => b.title);
   if (recent.length) return { heading: "Newest additions", books: recent };
-  return { heading: "From her shelves", books: (data.shelf_covers || []).filter((b) => b.title) };
+  return { heading: "From your shelves", books: (data.shelf_covers || []).filter((b) => b.title) };
 }
 
 // The 14 Oz books in order, each marked as on her shelf or still to find.

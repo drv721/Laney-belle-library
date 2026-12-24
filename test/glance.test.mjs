@@ -4,7 +4,7 @@ import { coverRow, ozShelf, spineName } from "../public/glance.js";
 
 test("coverRow shows newest additions once she has some, else covers from her shelves", () => {
   const shelf = [{ title: "Rebecca", cover_url: "https://x/1.jpg" }];
-  assert.deepEqual(coverRow({ recent: [], shelf_covers: shelf }), { heading: "From her shelves", books: shelf });
+  assert.deepEqual(coverRow({ recent: [], shelf_covers: shelf }), { heading: "From your shelves", books: shelf });
   const recent = [{ title: "Ozma of Oz", cover_url: null }];
   assert.deepEqual(coverRow({ recent, shelf_covers: shelf }), { heading: "Newest additions", books: recent });
 });
