@@ -7,4 +7,5 @@ export const TABLES = [
   "books", "shelf_items", "tags", "shelf_item_tags",
   "custom_fields", "custom_values", "change_log",
   "import_batches", "libib_rows",
+  "shelf_rows", "app_state",
 ];

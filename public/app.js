@@ -17,6 +17,9 @@ import { wirePictures } from "./pictures.js";
 import { wireStats } from "./stats.js";
 import { wireTabs } from "./tabs.js";
 import { wireChooseCovers } from "./choosecovers.js";
+import { wireTour } from "./tour.js";
+import { wireSetup } from "./setup.js";
+import { wireUpdates } from "./update.js";
 
 const $ = (sel) => document.querySelector(sel);
 const state = {
@@ -467,7 +470,23 @@ function wire() {
   $("#tab-stats").addEventListener("click", () => { goLibrary(); stats.open(); });
   wireTabs({ inHub: () => hub.on });
   $("#hub-open").addEventListener("click", fromSettings(() => { savePref("hub", "1"); showLibrary(false); hub.enter(); }));
+
+  // First-time setup: the welcome, the tour, then setup one step at a time.
+  const tour = wireTour({ onDone: () => setup.afterTour() });
+  setup = wireSetup({
+    api,
+    toast,
+    getSettings: () => state.settings,
+    reloadSettings,
+    openImport: () => openImport(state.settings, loadBooks),
+    openAdd: adder.open,
+    tour,
+  });
+  $("#setup-open").addEventListener("click", fromSettings(() => setup.openFromSettings()));
+  $("#tour-open").addEventListener("click", fromSettings(() => tour.start()));
+  wireUpdates({ api });
 }
+let setup = { atOpen() {}, on: false };
 let hub = { refresh() {}, on: false };
 let tbr = { refresh() {}, leave() {}, on: false };
 
@@ -553,6 +572,8 @@ async function start() {
     if (new URLSearchParams(location.search).has("hub")) savePref("hub", "1");
     if (readPref("hub", "") === "1") { showLibrary(false); hub.enter(); }
     else await loadBooks();
+    // The first time she opens the app (or until setup is done): the welcome.
+    setup.atOpen({ hub: hub.on });
   } catch (err) {
     $("#count").textContent = err.message;
   }
