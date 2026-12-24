@@ -14,7 +14,7 @@ import { KINDS, listStatement, createSection, renameSection, setSectionDeleted, 
 import { cleanTags, setTagStatements, bulkTag } from "./tags.js";
 import { libraryStats } from "./stats.js";
 import { widgetStats } from "./widget.js";
-import { listSets, cleanSet, createSet, updateSet, removeSet, suggestions, draftSet } from "./sets.js";
+import { listSets, cleanSet, createSet, updateSet, checkSet, removeSet, suggestions, draftSet } from "./sets.js";
 import { setSpots } from "./shelf.js";
 import { addPictures, getPicture } from "./pictures.js";
 import { getSetupState, saveSetupState, savePhoto, getPhoto, listRows, saveRow, readRow, unplacedBooks, readerOn } from "./setup.js";
@@ -528,6 +528,10 @@ async function handleApi(request, env) {
   }
   if (m && method === "DELETE") {
     return (await removeSet(env, email, m[1])) ? json({ ok: true }) : fail(404, "That Collection isn't there any more.");
+  }
+  m = path.match(/^\/api\/sets\/([A-Za-z0-9-]{1,60})\/check$/);
+  if (m && method === "POST") {
+    return (await checkSet(env, email, m[1])) ? json({ ok: true }) : fail(404, "That Collection isn't there any more.");
   }
 
   // First-time setup (src/setup.js): where each person is in the walkthrough,

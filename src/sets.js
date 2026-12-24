@@ -26,28 +26,62 @@ const authorsOf = (b) => {
   try { return JSON.parse(b.authors || "[]"); } catch { return []; }
 };
 
-// Which of the list's titles she has. books: [{item_id, title, authors}].
-// Pairs are taken best first, and each book is used once, so two titles never
-// claim the same copy.
-export function matchSet(titles, author, books) {
-  const want = author ? surname(author) : "";
-  const pool = want ? books.filter((b) => authorsOf(b).some((a) => surname(a) === want)) : books;
-  const floor = want ? WITH_AUTHOR : WITHOUT_AUTHOR;
-  const pairs = [];
-  titles.forEach((title, i) => {
-    for (const b of pool) {
-      const s = score({ title, author: author || "" }, { ...b, authors: authorsOf(b) });
-      if (s >= floor) pairs.push({ i, b, s });
-    }
+// Is this book by the Collection's author? The surnames match, or the names
+// share two words, so a record that drops a name ("Ruth Plumly" for Ruth
+// Plumly Thompson) still counts but Henry James isn't Christina Henry.
+export function byAuthor(bookAuthors, author) {
+  const want = new Set(words(author).filter((w) => w.length > 1));
+  const last = surname(author);
+  return bookAuthors.some((a) => {
+    if (last && surname(a) === last) return true;
+    return words(a).filter((w) => w.length > 1 && want.has(w)).length >= 2;
   });
-  pairs.sort((x, y) => y.s - x.s);
-  const got = new Map();
-  const used = new Set();
-  for (const p of pairs) {
-    if (got.has(p.i) || used.has(p.b.item_id)) continue;
-    got.set(p.i, p.b);
-    used.add(p.b.item_id);
-  }
+}
+
+// The words that tell a title apart from the rest of its series: not small
+// words, and not words most of the list shares ("Oz"). A copy has to have one
+// of them, so "The Wizard of Oz" can't count as "Ozma of Oz".
+const SMALL = new Set(["the", "a", "an", "of", "in", "and", "to", "on", "with", "for"]);
+export function ownWords(titles) {
+  const lists = titles.map((t) => [...new Set(words(t))].filter((w) => !SMALL.has(w)));
+  const seen = new Map();
+  for (const l of lists) for (const w of l) seen.set(w, (seen.get(w) ?? 0) + 1);
+  const shared = (w) => titles.length >= 3 && seen.get(w) > titles.length / 2;
+  return lists.map((l) => l.filter((w) => !shared(w)));
+}
+
+// Which of the list's titles she has. books: [{item_id, title, authors}].
+// Each book counts once. Titles are paired as many as possible, trying each
+// title's closest books first, so a boxed or retitled copy taken by one title
+// is moved when another title has no other match ("Artemis Fowl" gives up
+// "Artemis Fowl: The Arctic Incident" when "Artemis Fowl (new cover)" is free).
+export function matchSet(titles, author, books) {
+  const pool = author ? books.filter((b) => byAuthor(authorsOf(b), author)) : books;
+  const floor = author ? WITH_AUTHOR : WITHOUT_AUTHOR;
+  const own = ownWords(titles);
+  const cands = titles.map((title, i) => pool
+    .filter((b) => !own[i].length || words(b.title).some((w) => own[i].includes(w)))
+    .map((b) => ({ b, s: score({ title, author: author || "" }, { ...b, authors: authorsOf(b) }) }))
+    .filter((c) => c.s >= floor)
+    .sort((x, y) => y.s - x.s));
+  const owner = new Map(); // item_id -> title index
+  const got = new Map();   // title index -> book
+  const tryTitle = (i, seen) => {
+    for (const { b } of cands[i]) {
+      if (seen.has(b.item_id)) continue;
+      seen.add(b.item_id);
+      const j = owner.get(b.item_id);
+      if (j === undefined || tryTitle(j, seen)) {
+        owner.set(b.item_id, i);
+        got.set(i, b);
+        return true;
+      }
+    }
+    return false;
+  };
+  // Titles with the strongest match go first, so they keep their best copy.
+  const order = titles.map((_, i) => i).sort((x, y) => (cands[y][0]?.s ?? 0) - (cands[x][0]?.s ?? 0));
+  for (const i of order) tryTitle(i, new Set());
   return titles.map((title, i) => ({ title, have: got.has(i), item_id: got.get(i)?.item_id ?? null }));
 }
 
@@ -82,14 +116,14 @@ async function ownedBooks(env) {
 // Every Collection, with which books she has, in the order she made them.
 export async function listSets(env) {
   const [sets, books] = await Promise.all([
-    env.DB.prepare(`SELECT id, name, author, titles_json FROM book_sets WHERE deleted_at IS NULL ORDER BY created_at, id`).all(),
+    env.DB.prepare(`SELECT id, name, author, titles_json, checked FROM book_sets WHERE deleted_at IS NULL ORDER BY created_at, id`).all(),
     ownedBooks(env),
   ]);
   return sets.results.map((row) => {
     let titles = [];
     try { titles = JSON.parse(row.titles_json); } catch { titles = []; }
     const books_ = matchSet(titles, row.author, books);
-    return { id: row.id, name: row.name, author: row.author, books: books_, have: books_.filter((b) => b.have).length, of: books_.length };
+    return { id: row.id, name: row.name, author: row.author, checked: row.checked !== 0, books: books_, have: books_.filter((b) => b.have).length, of: books_.length };
   });
 }
 
@@ -103,9 +137,17 @@ export async function createSet(env, by, set) {
 
 export async function updateSet(env, by, id, set) {
   const r = await env.DB.prepare(
-    `UPDATE book_sets SET name = ?, author = ?, titles_json = ?, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+    `UPDATE book_sets SET name = ?, author = ?, titles_json = ?, checked = 1, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
      WHERE id = ? AND deleted_at IS NULL`
   ).bind(set.name, set.author, JSON.stringify(set.titles), by, id).run();
+  return (r.meta?.changes ?? 0) > 0;
+}
+
+// She looked over a list the app built and says it's right.
+export async function checkSet(env, by, id) {
+  const r = await env.DB.prepare(
+    `UPDATE book_sets SET checked = 1, updated_by = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND deleted_at IS NULL`
+  ).bind(by, id).run();
   return (r.meta?.changes ?? 0) > 0;
 }
 
@@ -137,12 +179,12 @@ export function suggestFrom(books, sets, min = 3) {
     .map((e) => ({ author: e.author, count: e.titles.length, titles: e.titles.slice(0, 8) }));
 }
 
+// Books already on a Collection's shelf don't make a suggestion, so an author
+// whose series is covered (Liz Braswell, in A Twisted Tale) isn't offered again.
 export async function suggestions(env) {
-  const [books, sets] = await Promise.all([
-    ownedBooks(env),
-    env.DB.prepare(`SELECT author FROM book_sets WHERE deleted_at IS NULL`).all(),
-  ]);
-  return suggestFrom(books, sets.results);
+  const [books, sets] = await Promise.all([ownedBooks(env), listSets(env)]);
+  const used = new Set(sets.flatMap((s) => s.books.filter((b) => b.have).map((b) => b.item_id)));
+  return suggestFrom(books.filter((b) => !used.has(b.item_id)), sets);
 }
 
 // ---------- drafting a list ----------

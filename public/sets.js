@@ -24,8 +24,15 @@ export function setHtml(set) {
       <button type="button" class="ghost set-edit" data-edit="${esc(set.id)}">Edit</button>
     </div>
     ${set.author ? `<p class="muted set-author">${esc(set.author)}</p>` : ""}
+    ${set.checked === false ? checkHtml(set) : ""}
     <ol class="set-shelf">${spines}</ol>
   </section>`;
+}
+
+// A Collection the app made from her books waits for her to look it over.
+export function checkHtml(set) {
+  return `<p class="set-check">Made from the books you have. Check the list, then tap Looks right.
+    <button type="button" class="set-check-ok" data-check="${esc(set.id)}">Looks right</button></p>`;
 }
 
 export function suggestHtml(list) {
@@ -36,6 +43,8 @@ export function suggestHtml(list) {
 }
 
 export function wireSets({ api, toast, openBook, onChange = () => {} }) {
+  const listeners = new Set([onChange]);
+  const changed = () => listeners.forEach((fn) => fn());
   let sets = [];
   let suggested = [];
   let editing = null; // the Collection being edited, or null for a new one
@@ -98,11 +107,21 @@ export function wireSets({ api, toast, openBook, onChange = () => {} }) {
       else await api("/api/sets", { method: "POST", body });
       $("#set-dialog").close();
       toast(editing ? "Collection saved." : "Collection added.");
-      await render();
-      onChange();
+      if (!$("#sets-view").hidden) await render();
+      changed();
     } catch (err) {
       $("#set-error").textContent = err.message;
       $("#set-error").hidden = false;
+    }
+  }
+
+  async function check(id) {
+    try {
+      await api(`/api/sets/${id}/check`, { method: "POST" });
+      if (!$("#sets-view").hidden) await render();
+      changed();
+    } catch (err) {
+      toast(err.message);
     }
   }
 
@@ -113,8 +132,8 @@ export function wireSets({ api, toast, openBook, onChange = () => {} }) {
       await api(`/api/sets/${gone.id}`, { method: "DELETE" });
       $("#set-dialog").close();
       toast(`${gone.name} removed. Your books stay in your library.`);
-      await render();
-      onChange();
+      if (!$("#sets-view").hidden) await render();
+      changed();
     } catch (err) {
       $("#set-error").textContent = err.message;
       $("#set-error").hidden = false;
@@ -132,7 +151,7 @@ export function wireSets({ api, toast, openBook, onChange = () => {} }) {
       });
       $("#set-tbr-dialog").close();
       toast(`${book.title} is on your TBR.`);
-      onChange();
+      changed();
     } catch (err) {
       toast(err.message);
     } finally {
@@ -153,6 +172,8 @@ export function wireSets({ api, toast, openBook, onChange = () => {} }) {
     if (b) openEditor(null, suggested[Number(b.dataset.suggest)]);
   });
   $("#sets-list").addEventListener("click", (e) => {
+    const ok = e.target.closest("[data-check]");
+    if (ok) return check(ok.dataset.check);
     const edit = e.target.closest("[data-edit]");
     if (edit) return openEditor(sets.find((s) => s.id === edit.dataset.edit));
     const open = e.target.closest("[data-open]");
@@ -172,6 +193,15 @@ export function wireSets({ api, toast, openBook, onChange = () => {} }) {
   }
 
   return {
+    // For the setup step: the Collections and suggestions, and the same editor.
+    async load() {
+      [sets, suggested] = await Promise.all([api("/api/sets"), api("/api/sets/suggestions")]);
+      return { sets, suggested };
+    },
+    edit(id) { const set = sets.find((x) => x.id === id); if (set) openEditor(set); },
+    create(i = null) { openEditor(null, i === null ? null : suggested[i]); },
+    check,
+    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     async open() {
       $("#library-view").hidden = true;
       $("#sets-view").hidden = false;

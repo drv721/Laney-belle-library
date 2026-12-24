@@ -229,6 +229,8 @@ Collections are series she's collecting (Collections tab). Each is the complete 
 
 To start one she types a series name or an author and taps Draft the list for me. The shelf reader's model (the same OpenRouter or Anthropic key) drafts the full list, she checks and edits it, then saves. Under the shelves, Series in your library offers authors with three or more of her books; a tap drafts that author's series. Her Oz shelf is the first Collection. Matching uses the shelf-photo matcher: with an author, only that author's books count and spelling slips like "Til Tok of Oz" still match.
 
+Fifteen more were built from the series already in her library (migration 0009): Thompson's and Neill's Oz books, the Wicked Years, both Alice series, Disney Villains, A Twisted Tale, Grisha, Empyrean, Shepherd King, Crimson Moth, Celestial Kingdom, Artemis Fowl, Scary Stories and Shel Silverstein's poems. Each shows "Check the list, then tap Looks right" until she taps it or edits the list; she can also remove any of them. Setup has a Your collections step after Books not on a shelf, where she checks them and any series she added during setup is offered as a new one. Books already on a Collection's shelf don't make a suggestion. A copy has to carry one of a title's own words, not just the series' ("The Wizard of Oz" isn't "Ozma of Oz"), and titles are paired with copies so as many as possible count.
+
 At a Glance shows every Collection as a shelf. The Collection field from the Libib import (hidden while there's only one) is now labeled Library, so the two names don't clash.
 
 ## At a Glance (full-screen stats)

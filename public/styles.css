@@ -666,3 +666,11 @@ body.tabs-on #tbr-close, body.tabs-on #cases-close { display: none; }
 .sets-suggest-h { margin: 10px 0 4px; }
 .sets-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 #set-titles { width: 100%; font: inherit; }
+
+/* Collections the app made from her books, waiting for her to check them. */
+.set-check { margin: 6px 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--card); border: 1px dashed var(--line); font-size: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.set-check-ok { margin-left: auto; }
+.setup-sets { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
+.setup-sets li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+.setup-set-text { flex: 1 1 12em; display: flex; flex-direction: column; }
+.setup-set-text .title { font-family: var(--label); font-weight: 700; }

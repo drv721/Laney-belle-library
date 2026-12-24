@@ -15,12 +15,13 @@
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-export const SETUP_STEPS = ["libib", "cases", "rows", "unplaced", "tbr", "install"];
+export const SETUP_STEPS = ["libib", "cases", "rows", "unplaced", "sets", "tbr", "install"];
 export const STEP_TITLES = {
   libib: "Your books from Libib",
   cases: "Your bookcases",
   rows: "Your shelves",
   unplaced: "Books not on a shelf yet",
+  sets: "Your collections",
   tbr: "Your TBR list",
   install: "Put the app on your devices",
 };
@@ -108,7 +109,7 @@ async function photoToJpeg(file, max) {
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const authorsOf = (b) => (Array.isArray(b.authors) ? b.authors.join(", ") : "");
 
-export function wireSetup({ api, toast, getSettings, reloadSettings, openImport, openAdd, tour }) {
+export function wireSetup({ api, toast, getSettings, reloadSettings, openImport, openAdd, sets = null, tour }) {
   const view = $("#setup-view");
   const body = $("#setup-body");
   const welcome = $("#welcome-dialog");
@@ -676,6 +677,38 @@ export function wireSetup({ api, toast, getSettings, reloadSettings, openImport,
     }
   });
 
+  // ---------- step: collections ----------
+  // The series already in her library were set up as Collections for her. She
+  // looks each one over here, and any series she brought in during setup is
+  // offered as a new one. Everything here is the same as the Collections tab.
+
+  async function drawSets() {
+    if (!sets) { body.innerHTML = `<p>Collections open from the Collections tab.</p>`; return; }
+    const { sets: list, suggested } = await sets.load();
+    const waiting = list.filter((x) => x.checked === false).length;
+    body.innerHTML = `
+      <p>A Collection is a shelf for a series you're collecting: every book in it, in order, with the ones you have filled in. The series already in your library are set up for you.</p>
+      <p class="muted setup-note">${waiting ? `${plural(waiting, "list is", "lists are")} waiting for you to check. ` : ""}Looks right keeps a list as it is. Edit lets you add, take out or fix books, or remove the Collection. Your books stay in your library either way.</p>
+      ${list.length ? `<ul class="setup-sets">${list.map((x) => `<li data-set-row="${esc(x.id)}">
+        <span class="setup-set-text"><span class="title">${esc(x.name)}</span><span class="muted">${x.author ? `${esc(x.author)}, ` : ""}you have ${x.have} of ${x.of}</span></span>
+        ${x.checked === false ? `<button type="button" data-set-ok="${esc(x.id)}">Looks right</button>` : `<span class="setup-good">Checked</span>`}
+        <button type="button" class="ghost" data-set-edit="${esc(x.id)}">Edit</button>
+      </li>`).join("")}</ul>` : `<p>No Collections yet.</p>`}
+      ${suggested.length ? `<h3>More series in your library</h3>
+        <p class="muted">You have three or more books by these authors that aren't in a Collection. Tap one to start it.</p>
+        <div class="sets-chips">${suggested.map((x, i) => `<button type="button" class="chip" data-set-new="${i}">${esc(x.author)} <span class="muted">${x.count} books</span></button>`).join("")}</div>` : ""}
+      <div class="setup-row-actions"><button type="button" class="ghost" data-set-new="">New Collection</button></div>`;
+  }
+  body.addEventListener("click", async (e) => {
+    const t = e.target.closest("button");
+    if (!t || s.step !== "sets" || !sets) return;
+    if (t.dataset.setOk) await sets.check(t.dataset.setOk);
+    else if (t.dataset.setEdit) sets.edit(t.dataset.setEdit);
+    else if (t.dataset.setNew !== undefined) sets.create(t.dataset.setNew === "" ? null : Number(t.dataset.setNew));
+  });
+  // After she saves, checks or removes one, the step shows it.
+  sets?.subscribe(() => { if (!view.hidden && s.step === "sets") drawSets().catch((err) => toast(err.message)); });
+
   // ---------- step: TBR ----------
 
   async function drawTbr() {
@@ -750,7 +783,7 @@ export function wireSetup({ api, toast, getSettings, reloadSettings, openImport,
       <p>When a new version of the app is ready, a bar at the top says so. Tap Restart and it opens with the new version. Nothing in your library changes.</p>`;
   }
 
-  const STEP_DRAW = { libib: drawLibib, cases: drawCases, rows: drawRows, unplaced: drawUnplaced, tbr: drawTbr, install: drawInstall };
+  const STEP_DRAW = { libib: drawLibib, cases: drawCases, rows: drawRows, unplaced: drawUnplaced, sets: drawSets, tbr: drawTbr, install: drawInstall };
 
   // ---------- from outside ----------
 

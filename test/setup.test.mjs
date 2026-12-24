@@ -100,7 +100,8 @@ test("steps run in order", () => {
   assert.equal(nextStep("libib"), "cases");
   assert.equal(nextStep(SETUP_STEPS.at(-1)), null);
   assert.equal(prevStep("libib"), null);
-  assert.equal(prevStep("tbr"), "unplaced");
+  assert.equal(prevStep("tbr"), "sets");
+  assert.equal(prevStep("sets"), "unplaced");
   assert.equal(nextStep("nonsense"), "libib");
 });
 

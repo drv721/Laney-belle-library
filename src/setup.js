@@ -13,7 +13,7 @@ import { matchShelf } from "./spinematch.js";
 import { MAX_SHELVES } from "./sections.js";
 import { TBR } from "./tbr.js";
 
-export const STEPS = ["welcome", "tour", "libib", "cases", "rows", "unplaced", "tbr", "install", "done"];
+export const STEPS = ["welcome", "tour", "libib", "cases", "rows", "unplaced", "sets", "tbr", "install", "done"];
 const STATUSES = ["new", "skipped", "started", "done"];
 export const PHOTO_BYTES_MAX = 3 * 1024 * 1024;
 export const SLOTS_MAX = 150;
