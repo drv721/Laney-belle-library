@@ -5,7 +5,8 @@
 // cover pictures and away from nightly/, so the nightly clean-up never touches
 // them. Reading a row photo asks Claude to list the spines left to right; the
 // Worker then matches them to her books (src/spinematch.js). That needs an
-// ANTHROPIC_API_KEY secret. Without one, the app falls back to Shelf scan.
+// OPENROUTER_API_KEY or ANTHROPIC_API_KEY secret. Without one, the app falls
+// back to Shelf scan.
 
 import Anthropic from "@anthropic-ai/sdk";
 import { matchShelf } from "./spinematch.js";
@@ -228,27 +229,55 @@ function bytesToBase64(bytes) {
   return btoa(bin);
 }
 
+// Which account reads the photos: an Anthropic key if one is saved, else an
+// OpenRouter key. OpenRouter serves the same Claude model at the same price
+// through its own copy of Anthropic's Messages API
+// (https://openrouter.ai/docs/api/api-reference/anthropic-messages/create-messages).
+export function readerFor(env) {
+  if (env.ANTHROPIC_API_KEY) return { via: "anthropic" };
+  if (env.OPENROUTER_API_KEY) return { via: "openrouter" };
+  return null;
+}
+export const OPENROUTER_MODEL = "anthropic/claude-opus-5.6";
+export const OPENROUTER_BASE = "https://openrouter.ai/api"; // the SDK adds /v1/messages
+
+// The request for one photo. Anthropic's own API also gets its refusal
+// fallback; OpenRouter gets the plain request, since its endpoint doesn't
+// list Anthropic's beta features.
+export function readRequest(via, b64) {
+  const messages = [{
+    role: "user",
+    content: [
+      { type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } },
+      { type: "text", text: READ_PROMPT },
+    ],
+  }];
+  const format = { type: "json_schema", schema: SPINES_SCHEMA };
+  if (via === "openrouter") return { model: OPENROUTER_MODEL, max_tokens: 16000, output_config: { format }, messages };
+  return {
+    model: READ_MODEL, max_tokens: 16000,
+    betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+    output_config: { effort: "medium", format }, messages,
+  };
+}
+
 // Asks Claude for the spines on one photo. Answers [{ title, author }] or { error }.
 export async function readSpines(env, jpegBytes) {
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  const reader = readerFor(env);
+  if (!reader) return { error: "Reading shelf photos isn't turned on yet." };
+  const body = readRequest(reader.via, bytesToBase64(jpegBytes));
   let response;
   try {
-    response = await client.beta.messages.create({
-      model: READ_MODEL,
-      max_tokens: 16000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "medium", format: { type: "json_schema", schema: SPINES_SCHEMA } },
-      messages: [{
-        role: "user",
-        content: [
-          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: bytesToBase64(jpegBytes) } },
-          { type: "text", text: READ_PROMPT },
-        ],
-      }],
-    });
+    if (reader.via === "openrouter") {
+      const client = new Anthropic({ apiKey: null, authToken: env.OPENROUTER_API_KEY, baseURL: OPENROUTER_BASE });
+      response = await client.messages.create(body);
+    } else {
+      const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+      response = await client.beta.messages.create(body);
+    }
   } catch (err) {
     if (err instanceof Anthropic.AuthenticationError) return { error: "The shelf reader's key isn't working. Daniel can check it." };
+    if (err instanceof Anthropic.PaymentRequiredError) return { error: "The shelf reader's account is out of credit. Daniel can top it up." };
     if (err instanceof Anthropic.RateLimitError) return { error: "The shelf reader is busy. Try again in a minute." };
     if (err instanceof Anthropic.APIError) return { error: `The shelf reader had a problem (${err.status ?? "no answer"}). Try again.` };
     return { error: "The shelf reader couldn't be reached. Try again." };
@@ -256,7 +285,7 @@ export async function readSpines(env, jpegBytes) {
   if (response.stop_reason !== "end_turn") {
     return { error: response.stop_reason === "refusal" ? "The shelf reader couldn't read this photo." : "The shelf reader didn't finish. Try again." };
   }
-  const texts = response.content.filter((b) => b.type === "text");
+  const texts = (response.content || []).filter((b) => b.type === "text");
   try {
     const parsed = JSON.parse(texts[texts.length - 1]?.text ?? "");
     return Array.isArray(parsed.books) ? parsed.books : { error: "The shelf reader's answer wasn't readable." };
@@ -280,7 +309,7 @@ export async function libraryForMatch(env) {
 }
 
 export async function readRow(env, by, loc, rowNo) {
-  if (!env.ANTHROPIC_API_KEY) return bad("Reading shelf photos isn't turned on yet.", 501);
+  if (!readerFor(env)) return bad("Reading shelf photos isn't turned on yet.", 501);
   const p = await place(env, loc);
   if (!p) return bad("That bookcase doesn't exist.", 404);
   if (!rowOk(p, rowNo)) return bad(`${p.name} doesn't have that ${(p.shelf_word || "row").toLowerCase()}.`);
@@ -306,4 +335,4 @@ export async function unplacedBooks(env) {
   return all.filter((b) => !b.shelf_row).map(({ id, title, authors, cover_url, location_id }) => ({ id, title, authors, cover_url, location_id }));
 }
 
-export const readerOn = (env) => Boolean(env.ANTHROPIC_API_KEY);
+export const readerOn = (env) => Boolean(readerFor(env));

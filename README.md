@@ -197,12 +197,14 @@ No database change, so no migration. Pull, then `npx wrangler deploy`.
 
 ### Reading shelf photos (optional)
 
-Reading spines needs an Anthropic API key, saved as a Worker secret. Without it, each row offers Shelf scan instead and everything else works.
+Reading spines needs a key saved as a Worker secret, either one works. Without one, each row offers Shelf scan instead and everything else works.
 
-1. Make a key in the Claude Console (platform.claude.com, API keys). A Claude Pro or Max subscription can't be used for this; Anthropic only allows subscription sign-in in its own apps.
-2. `cd ~/Code/Laney-belle-library && npx wrangler secret put ANTHROPIC_API_KEY` and paste the key.
+- **OpenRouter** (what Daniel uses): make a key at openrouter.ai (Keys), then `cd ~/Code/Laney-belle-library && npx wrangler secret put OPENROUTER_API_KEY` and paste it. Requests go to OpenRouter's copy of Anthropic's Messages API with model `anthropic/claude-opus-5.6`, billed from the OpenRouter balance.
+- **Anthropic** directly: a Claude Console key, saved with `npx wrangler secret put ANTHROPIC_API_KEY`. If both are saved, this one is used, and it adds Anthropic's own fallback model when the first declines a photo.
 
-Each row photo is one request to `claude-opus-5-6` (medium effort, with Anthropic's default fallback if it declines). Photos are sent at up to 2576 px on the long edge. Cost per photo isn't measured yet; the Console's usage page shows it after the first few.
+A Claude Pro or Max subscription can't be used for this; Anthropic only allows subscription sign-in in its own apps.
+
+Each row photo is one request, sent at up to 2576 px on the long edge. Cost per photo isn't measured yet; OpenRouter's Activity page shows it after the first few.
 
 ### Deploy
 

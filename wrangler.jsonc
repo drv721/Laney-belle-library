@@ -49,6 +49,6 @@
   }
   // ALLOWED_EMAILS (your two addresses, comma separated) is set as a secret,
   // so the addresses never sit in the repo: `npx wrangler secret put ALLOWED_EMAILS`
-  // ANTHROPIC_API_KEY (optional) turns on reading shelf photos in setup:
-  // `npx wrangler secret put ANTHROPIC_API_KEY`
+  // OPENROUTER_API_KEY or ANTHROPIC_API_KEY (optional) turns on reading shelf
+  // photos in setup: `npx wrangler secret put OPENROUTER_API_KEY`
 }
